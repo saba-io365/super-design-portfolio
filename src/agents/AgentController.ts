@@ -1,0 +1,152 @@
+import type { AgentProfile } from '../config/agents';
+import { AGENT_TIMING } from '../config/agents';
+import { easeInOutCubic } from '../utils/easing';
+import { random } from '../utils/random';
+import { CursorPhysics } from './CursorPhysics';
+import type { Agent, Vec } from './types';
+
+interface MotionResult {
+  arrived: Agent[];
+  exited: Agent[];
+}
+
+/**
+ * Owns agent lifecycle and movement. Agents enter from random bearings,
+ * travel on Bézier curves, hover while working and leave the viewport
+ * when there is nothing left for them to construct.
+ */
+export class AgentController {
+  agents: Agent[] = [];
+
+  setProfiles(profiles: readonly AgentProfile[]): void {
+    const keep = new Set(profiles.map((p) => p.id));
+    this.agents = this.agents.filter((agent) => keep.has(agent.profile.id));
+    const existing = new Set(this.agents.map((agent) => agent.profile.id));
+    profiles.forEach((profile, index) => {
+      if (existing.has(profile.id)) return;
+      this.agents.push(CursorPhysics.createAgent(profile, index));
+    });
+  }
+
+  resetAll(): void {
+    this.agents.forEach((agent) => {
+      agent.state = 'idle';
+      agent.taskId = null;
+      agent.path = null;
+      agent.ripple = null;
+      agent.visible = false;
+      agent.pos = CursorPhysics.spawnPoint(window.innerWidth, window.innerHeight);
+      agent.target = { ...agent.pos };
+      agent.selectUntil = 0;
+      agent.stateSince = performance.now();
+    });
+  }
+
+  hideAll(): void {
+    this.agents.forEach((agent) => {
+      agent.visible = false;
+      agent.path = null;
+      agent.state = 'idle';
+      agent.taskId = null;
+    });
+  }
+
+  get activeCount(): number {
+    return this.agents.filter((agent) => agent.visible && agent.state !== 'exit' && agent.state !== 'idle')
+      .length;
+  }
+
+  get visibleCount(): number {
+    return this.agents.filter((agent) => agent.visible).length;
+  }
+
+  respawn(agent: Agent, now: number): void {
+    agent.pos = CursorPhysics.spawnPoint(window.innerWidth, window.innerHeight);
+    agent.visible = true;
+    agent.state = 'idle';
+    agent.stateSince = now;
+    agent.taskId = null;
+    agent.path = null;
+    agent.ripple = null;
+  }
+
+  sendTo(agent: Agent, target: Vec, now: number): void {
+    agent.visible = true;
+    agent.target = target;
+    agent.path = CursorPhysics.buildPath(agent.pos, target);
+    agent.path.start = now;
+    agent.state = 'approach';
+    agent.stateSince = now;
+    agent.ripple = null;
+  }
+
+  retarget(agent: Agent, target: Vec, now: number): void {
+    agent.target = target;
+    agent.path = CursorPhysics.buildPath(agent.pos, target, random(420, 800));
+    agent.path.start = now;
+  }
+
+  sendExit(agent: Agent, now: number): void {
+    agent.state = 'exit';
+    agent.stateSince = now;
+    agent.taskId = null;
+    agent.path = CursorPhysics.buildPath(
+      agent.pos,
+      CursorPhysics.offscreenEdge(window.innerWidth, window.innerHeight),
+      random(AGENT_TIMING.exitMin, AGENT_TIMING.exitMax),
+    );
+    agent.path.start = now;
+  }
+
+  /** Hover near the active component while it is being typed or revealed. */
+  workNear(agent: Agent, target: Vec, now: number, dt: number): void {
+    const phase = now / 240 + agent.jitterSeed;
+    const jitterX = Math.sin(phase) * 1.4 + Math.sin(phase * 0.4) * 0.7;
+    const jitterY = Math.cos(phase * 1.2) * 1.4;
+    const ease = 1 - Math.exp(-dt / 40);
+    agent.pos.x += (target.x + jitterX - agent.pos.x) * ease;
+    agent.pos.y += (target.y + jitterY - agent.pos.y) * ease;
+    agent.target = target;
+  }
+
+  tick(now: number): MotionResult {
+    const arrived: Agent[] = [];
+    const exited: Agent[] = [];
+
+    for (const agent of this.agents) {
+      if (!agent.path || !agent.visible) continue;
+      if (agent.state !== 'approach' && agent.state !== 'exit') continue;
+
+      const raw = Math.min(1, (now - agent.path.start) / Math.max(1, agent.path.duration));
+      const eased = easeInOutCubic(raw);
+      const point = CursorPhysics.pointAt(agent.path, eased);
+      const wobble = (1 - raw) * 2.0;
+      agent.pos.x = point.x + Math.sin(raw * Math.PI * 3.1 + agent.jitterSeed) * wobble;
+      agent.pos.y = point.y + Math.cos(raw * Math.PI * 2.6 + agent.jitterSeed) * wobble;
+
+      if (raw < 1) continue;
+      agent.path = null;
+
+      if (agent.state === 'exit') {
+        agent.visible = false;
+        agent.state = 'idle';
+        agent.stateSince = now;
+        exited.push(agent);
+        continue;
+      }
+
+      agent.pos = { ...agent.target };
+      agent.state = 'select';
+      agent.stateSince = now;
+      agent.selectUntil = now + random(AGENT_TIMING.selectMin, AGENT_TIMING.selectMax);
+      agent.ripple = {
+        x: agent.target.x + random(-6, 6),
+        y: agent.target.y + random(-4, 4),
+        at: now,
+      };
+      arrived.push(agent);
+    }
+
+    return { arrived, exited };
+  }
+}
