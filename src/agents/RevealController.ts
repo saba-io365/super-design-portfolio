@@ -27,12 +27,10 @@ export class RevealController {
   begin(record: RegisteredComponent): void {
     if (record.completed || record.revealing) return;
     const [min, max] = DURATIONS[record.kind] ?? [600, 900];
-    record.revealStartedAt = performance.now();
-    record.revealDuration = random(min, max);
+    if (!record.revealDuration) record.revealDuration = random(min, max);
+    record.revealStartedAt = performance.now() - record.revealProgress * record.revealDuration;
     record.revealing = true;
-    record.revealProgress = 0;
     record.el.classList.add('is-revealing');
-    record.el.style.setProperty('--p', '0');
     this.active.add(record.id);
   }
 
@@ -44,11 +42,7 @@ export class RevealController {
     const finished: string[] = [];
     for (const id of [...this.active]) {
       const record = this.registry.get(id);
-      if (!record) {
-        this.active.delete(id);
-        continue;
-      }
-      if (record.completed) {
+      if (!record?.revealing || record.completed) {
         this.active.delete(id);
         continue;
       }
@@ -56,9 +50,18 @@ export class RevealController {
       const progress = Math.min(1, raw);
       record.revealProgress = progress;
       record.el.style.setProperty('--p', progress.toFixed(4));
-      if (progress >= 1) finished.push(record.id);
+      if (progress >= 1) {
+        finished.push(record.id);
+        this.active.delete(id);
+      }
     }
     return finished;
+  }
+
+  suspend(record: RegisteredComponent): void {
+    this.active.delete(record.id);
+    record.revealing = false;
+    record.el.classList.remove('is-revealing');
   }
 
   clear(): void {

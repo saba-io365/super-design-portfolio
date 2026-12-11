@@ -1,36 +1,30 @@
 import type { ComponentRegistry } from './ComponentRegistry';
+import { random } from '../utils/random';
 import type { RegisteredComponent } from './types';
 
-const prefersReducedTyping = (): boolean =>
-  typeof window !== 'undefined' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const BATCH_DURATION_MS = 1400;
-
-/**
- * Types real characters into an already space-reserved text component.
- * All active components in a batch pace themselves to finish together.
- */
 export class TypingEngine {
   private active = new Set<string>();
-  private batchEndAt = 0;
 
   constructor(private registry: ComponentRegistry) {}
 
   begin(record: RegisteredComponent): void {
-    if (record.completed || record.typing) return;
-    // Only start typing if the component has been measured (visible)
-    // and has height reserved. If not measured yet, skip — it will be
-    // picked up when the section activates and measures it.
-    if (!record.visible) return;
+    if (record.completed || record.typing || !record.visible) return;
     const now = performance.now();
-    if (this.active.size === 0 || this.batchEndAt <= now) {
-      this.batchEndAt = now + (prefersReducedTyping() ? 0 : BATCH_DURATION_MS);
-    }
-    record.typing = { char: 0, nextAt: now };
     record.el.classList.add('is-typing');
     this.active.add(record.id);
-    this.render(record);
+    if (record.edit) {
+      record.typing = { kind: 'edit', nextAt: now + random(72, 145) };
+      this.registry.renderEdit(record, record.edit);
+      return;
+    }
+    const requestedDuration = Number(record.el.dataset.duration);
+    const standardDuration = record.kind === 'code'
+      ? 2900
+      : Math.min(1850, 250 + record.totalChars * 13);
+    const duration = Number.isFinite(requestedDuration) && requestedDuration > 0 ? requestedDuration : standardDuration;
+    const startedAt = now - duration * record.typedChars / Math.max(1, record.totalChars);
+    record.typing = { kind: 'type', char: record.typedChars, startedAt, endAt: startedAt + duration };
+    this.registry.renderText(record, record.typedChars, true);
   }
 
   get isActive(): boolean {
@@ -39,72 +33,58 @@ export class TypingEngine {
 
   tick(now: number): string[] {
     const finished: string[] = [];
-    const remainingMs = Math.max(0, this.batchEndAt - now);
-    const progress =
-      BATCH_DURATION_MS <= 0 ? 1 : Math.min(1, Math.max(0, 1 - remainingMs / BATCH_DURATION_MS));
-
-    for (const id of [...this.active]) {
+    for (const id of this.active) {
       const record = this.registry.get(id);
-      if (!record || !record.visible) {
-        if (record && record.assignedTo === null) this.active.delete(id);
-        continue;
-      }
-      if (record.completed) {
+      if (!record?.typing || record.completed) {
         this.active.delete(id);
         continue;
       }
-      if (!record.typing) {
-        this.active.delete(id);
+      const timing = record.typing;
+      if (timing.kind === 'edit') {
+        const edit = record.edit;
+        if (!edit || now < timing.nextAt) continue;
+        edit.step++;
+        if (edit.step >= edit.letters.length * 2) {
+          finished.push(id);
+          this.active.delete(id);
+        } else {
+          this.registry.renderEdit(record, edit);
+          timing.nextAt = now + (edit.step === edit.letters.length ? random(140, 320) : random(60, 155));
+        }
         continue;
       }
-
-      const targetChar =
-        now >= this.batchEndAt
-          ? record.totalChars
-          : Math.min(record.totalChars, Math.floor(record.totalChars * progress));
-
-      if (targetChar > record.typing.char || now >= this.batchEndAt) {
-        record.typing.char = targetChar;
-        this.render(record);
+      const fraction = Math.max(0, Math.min(1, (now - timing.startedAt) / (timing.endAt - timing.startedAt)));
+      const count = Math.floor(record.totalChars * fraction);
+      if (count > timing.char) {
+        timing.char = count;
+        this.registry.renderText(record, count, count < record.totalChars);
       }
-
-      if (now >= this.batchEndAt && record.typing.char >= record.totalChars) {
-        finished.push(record.id);
+      if (fraction >= 1) {
+        finished.push(id);
         this.active.delete(id);
       }
-    }
-
-    if (this.active.size === 0) {
-      this.batchEndAt = 0;
     }
     return finished;
   }
 
-  private render(record: RegisteredComponent): void {
-    if (!record.typing) return;
-    const spans = record.el.querySelectorAll<HTMLElement>('.tw-line');
-    let remaining = record.typing.char;
-    let caretHost: HTMLElement | null = null;
+  suspend(record: RegisteredComponent): void {
+    this.active.delete(record.id);
+    record.typing = null;
+    record.caret?.remove();
+    record.el.classList.remove('is-typing');
+  }
 
-    spans.forEach((span, index) => {
-      const line = record.lines[index] ?? '';
-      const take = Math.max(0, Math.min(line.length, remaining));
-      const segment = line.slice(0, take);
-      span.textContent = segment;
-      if (segment.length > 0) caretHost = span;
-      remaining -= take;
-    });
-
-    record.el.querySelector('.tw-caret')?.remove();
-    if (record.typing.char < record.totalChars) {
-      const caret = document.createElement('span');
-      caret.className = 'tw-caret';
-      caret.setAttribute('aria-hidden', 'true');
-      (caretHost ?? spans[0] ?? record.el).appendChild(caret);
+  shiftTime(delta: number): void {
+    for (const id of this.active) {
+      const timing = this.registry.get(id)?.typing;
+      if (!timing) continue;
+      if (timing.kind === 'edit') {
+        timing.nextAt += delta;
+      } else {
+        timing.startedAt += delta;
+        timing.endAt += delta;
+      }
     }
-    record.el.dataset.progress = String(
-      record.totalChars === 0 ? 1 : record.typing.char / record.totalChars,
-    );
   }
 
   clear(): void {

@@ -1,58 +1,29 @@
-import { Github, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, GitBranch, Github, RotateCcw } from 'lucide-react';
+import type { AgentEngine } from '../agents/AgentEngine';
+import { github, navItems } from '../config/site';
+import { BuildAction, BuiltIcon, TypeWords } from './Build';
+import { FightMenu, type FightMenuProps } from './FightMenu';
 
-export function Nav() {
+export function Nav({ engine, fights }: { engine: AgentEngine | null; fights: FightMenuProps }) {
   return (
-    <header
-      className="fixed top-0 left-0 right-0 z-50 w-full h-[72px] bg-black/80 backdrop-blur-md border-b-[0.5px] border-white/20"
-      data-section="nav"
-    >
-      <div className="w-full h-full px-6 md:px-10 flex items-center justify-between">
-        {/* Left side: Brand name in Inter Tight 900 uppercase + 6px white dot + JetBrains Mono versioning tag */}
-        <a href="#top" className="flex items-center gap-3 no-underline">
-          <span
-            className="text-white text-lg tracking-tight uppercase font-black"
-            style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 900 }}
-          >
-            SM.
-          </span>
-          <span className="w-[6px] h-[6px] rounded-full bg-white inline-block shrink-0" />
-          <span
-            className="text-white/70 text-xs tracking-wider uppercase"
-            style={{ fontFamily: "'JetBrains Mono', monospace" }}
-          >
-            
-          </span>
-        </a>
-
-        {/* Right side: Social icons in 40px circular hairline containers + pill-shaped CONTACT button */}
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            aria-label="Replay animation"
-            onClick={() => {
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-              (window as unknown as { __haloEngine?: { replay: () => void } }).__haloEngine?.replay();
-            }}
-            className="w-[40px] h-[40px] rounded-full border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:border-white/50 transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-          </button>
-          <a
-            href="https://github.com/saba-io"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="GitHub"
-            className="w-[40px] h-[40px] rounded-full border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:border-white/50 transition-colors"
-          >
-            <Github className="w-4 h-4" />
-          </a>
-          <a
-            href="#contact"
-            className="h-[40px] px-5 rounded-full bg-white text-black flex items-center justify-center text-[10px] font-bold uppercase tracking-wider hover:bg-white/90 transition-colors no-underline"
-            style={{ fontFamily: "'JetBrains Mono', monospace" }}
-          >
-            CONTACT
-          </a>
+    <header className="site-nav" data-section="nav">
+      <div className="nav-inner shell">
+        <BuildAction href="#top" className="nav-brand" aria-label="Sabareesh M, home">
+          <span className="brand-mark" aria-hidden="true"><TypeWords>S</TypeWords><TypeWords className="brand-accent">.</TypeWords><TypeWords>M</TypeWords></span>
+          <span className="brand-path"><TypeWords>saba-io</TypeWords><TypeWords className="brand-accent brand-slash">/</TypeWords><TypeWords>portfolio</TypeWords></span>
+        </BuildAction>
+        <nav className="nav-links" aria-label="Main navigation">
+          {navItems.map(({ id, label, href }) => (
+            <BuildAction key={id} href={href} label={label} priority={12} />
+          ))}
+        </nav>
+        <div className="nav-controls">
+          <span className="nav-branch"><BuiltIcon><GitBranch size={13} /></BuiltIcon> <TypeWords>main</TypeWords></span>
+          <FightMenu {...fights} compact />
+          <BuildAction className="icon-button nav-replay" priority={16} aria-label="Replay from the top" title="Replay from the top"
+            leading={<RotateCcw size={16} />} onClick={() => engine?.replay({ fromTop: true })} />
+          <BuildAction className="icon-button nav-github" href={github} aria-label="GitHub profile" title="GitHub profile" leading={<Github size={17} />} />
+          <BuildAction className="nav-contact" href="#contact" label="Contact" priority={12} trailing={<ArrowUpRight size={13} />} />
         </div>
       </div>
     </header>

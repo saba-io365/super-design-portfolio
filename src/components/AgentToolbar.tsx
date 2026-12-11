@@ -1,77 +1,55 @@
 import { useEffect, useState } from 'react';
-import { FastForward, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronDown, FastForward, Pause, Play, RotateCcw } from 'lucide-react';
 import type { AgentEngine } from '../agents/AgentEngine';
 import type { EngineSnapshot } from '../agents/types';
-import { AGENT_PROFILES } from '../config/agents';
+import { MAX_AGENT_COUNT } from '../config/agents';
+import { useBuildTarget } from '../hooks/useBuildTarget';
+import { BuildAction, BuiltIcon, TypeWords } from './Build';
+
+const AGENT_COUNTS = Array.from({ length: MAX_AGENT_COUNT }, (_, index) => index + 1);
 
 export function AgentToolbar({ engine }: { engine: AgentEngine | null }) {
+  const countRef = useBuildTarget();
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null);
+  useEffect(() => engine?.subscribe((next) => {
+    setSnapshot((previous) =>
+      previous?.paused === next.paused && previous?.done === next.done &&
+      previous?.teamSize === next.teamSize && previous?.profiles === next.profiles &&
+      previous?.agentLimit === next.agentLimit
+        ? previous : next,
+    );
+  }), [engine]);
 
-  useEffect(() => {
-    if (!engine) return;
-    return engine.subscribe(setSnapshot);
-  }, [engine]);
-
-  const progress = snapshot?.progress ?? 0;
   const paused = snapshot?.paused ?? false;
-  const done = snapshot?.done ?? false;
-  const percent = Math.round(progress * 100);
-
+  const teamSize = snapshot?.teamSize ?? 0;
   return (
-    <div className="agent-toolbar" role="group" aria-label="Construction controls">
-      <div className="toolbar-agents">
-        <div className="toolbar-dots" aria-hidden="true">
-          {AGENT_PROFILES.map((profile) => (
-            <span key={profile.id} style={{ backgroundColor: profile.color }} />
-          ))}
+    <div className="agent-toolbar mono" role="group"
+      aria-label={teamSize ? `Simulated construction controls, ${teamSize} cursor agents` : 'Simulated construction controls'}>
+      {teamSize > 0 && (
+        <BuiltIcon className="agent-dots">
+          {snapshot?.profiles.slice(0, teamSize).map(({ id, color }) => <i key={id} style={{ backgroundColor: color }} />)}
+        </BuiltIcon>
+      )}
+      <TypeWords className="agent-state">Simulated construction</TypeWords>
+      <BuildAction className="icon-button" disabled={!engine || snapshot?.done}
+        onClick={() => (paused ? engine?.resume() : engine?.pause())}
+        aria-label={paused ? 'Resume construction' : 'Pause construction'} title={paused ? 'Resume' : 'Pause'}
+        leading={paused ? <Play size={15} /> : <Pause size={15} />} />
+      <BuildAction className="icon-button" onClick={() => engine?.replay({ fromTop: true })} aria-label="Replay construction" title="Replay" leading={<RotateCcw size={15} />} />
+      <BuildAction className="icon-button" disabled={!engine || snapshot?.done} onClick={() => engine?.skip()}
+        aria-label="Skip construction" title="Skip animation" leading={<FastForward size={16} />} />
+      <div className="agent-settings">
+        <label htmlFor="cursor-agent-limit"><TypeWords>Agents</TypeWords></label>
+        <div ref={countRef} className="build-action agent-count-control" data-build="button"
+          data-id="cursor-agent-count" data-priority="10" data-label="Agent count">
+          <select className="agent-count-select" id="cursor-agent-limit" disabled={!engine}
+            value={snapshot?.agentLimit ?? 'auto'}
+            onChange={({ currentTarget }) => engine?.setAgentLimit(currentTarget.value === 'auto' ? null : Number(currentTarget.value))}>
+            <option value="auto">Auto</option>
+            {AGENT_COUNTS.map((count) => <option key={count} value={count}>{count}</option>)}
+          </select>
+          <ChevronDown className="agent-count-icon" size={13} aria-hidden="true" />
         </div>
-        <span className="toolbar-count">
-          {done ? 'Build complete' : `${snapshot?.active ?? 0} agents`}
-        </span>
-      </div>
-
-      <div className="toolbar-meter">
-        <div
-          className="toolbar-meter-track"
-          role="progressbar"
-          aria-label="Construction progress"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-        >
-          <span style={{ transform: `scaleX(${Math.max(progress, 0.004)})` }} />
-        </div>
-        <span className="toolbar-percent">{percent}%</span>
-      </div>
-
-      <div className="toolbar-controls">
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => (paused ? engine?.resume() : engine?.pause())}
-          aria-label={paused ? 'Resume construction' : 'Pause construction'}
-          title={paused ? 'Resume' : 'Pause'}
-        >
-          {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => engine?.replay()}
-          aria-label="Replay construction"
-          title="Replay"
-        >
-          <RotateCcw size={14} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="toolbar-button"
-          onClick={() => engine?.skip()}
-          aria-label="Skip construction animation"
-          title="Skip animation"
-        >
-          <FastForward size={14} aria-hidden="true" />
-        </button>
       </div>
     </div>
   );

@@ -1,158 +1,121 @@
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Binary, GitCommitHorizontal, Github, LockKeyhole, RotateCcw } from 'lucide-react';
+import type { AgentEngine } from '../agents/AgentEngine';
+import { ArchDiagram } from '../components/ArchDiagram';
+import { BuildAction, BuiltIcon, BuiltText, TypeWords } from '../components/Build';
+import { CProjectPreview, FlowstatePreview, ProjectLink, RepositoryFiles } from '../components/ProjectPreviews';
 import { projects } from '../config/site';
-import { BuiltIcon, BuiltText } from '../components/Build';
+import { sourceFiles } from '../config/sources';
 
+type Project = typeof projects[keyof typeof projects];
 
-export function Work() {
+function Changes({ project, id }: { project: Project; id: string }) {
   return (
-    <section id="work" className="section work" data-section="work">
+    <ul className="commit-list mono" data-build="graphic" data-id={`${id}-commits`} data-role="reviewer" data-label="Git history">
+      {project.changes.map(([sha, description]) => (
+        <li key={sha}>
+          <BuildAction href={`${project.repo}/commit/${sha}`} aria-label={`${sha}: ${description}`} leading={<GitCommitHorizontal size={15} />}>
+            <code><TypeWords>{sha}</TypeWords></code><TypeWords>{description}</TypeWords>
+          </BuildAction>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Work({ engine }: { engine: AgentEngine | null }) {
+  return (
+    <section id="work" data-section="work" className="work-section">
       <div className="shell">
-        <div className="section-head">
-          <BuiltText
-            id="work-eyebrow"
-            as="div"
-            lines={['04 / Selected work']}
-            className="eyebrow"
-            priority={10}
-            label="work / eyebrow"
-          />
-          <div className="work-head-grid">
-            <BuiltText
-              id="work-title"
-              as="h2"
-              lines={['From ideas', 'to software.']}
-              className="display"
-              priority={10}
-              label="work / headline"
-            />
-            <div className="work-lede">
-              <BuiltText
-                id="work-disclaimer"
-                as="p"
-                lines={[
-                  'A selection of my personal projects.',
-                  'Explore the live builds and source code.',
-                ]}
-                className="notice-copy"
-                priority={10}
-                label="work / disclaimer"
-              />
+        <div className="section-index mono"><TypeWords>01 / PROJECT INDEX</TypeWords><TypeWords>PUBLIC REPOSITORIES + ONE PRIVATE PROJECT</TypeWords></div>
+        <div className="section-heading work-heading">
+          <BuiltText as="h2" id="work-heading" lines={['Selected work.']} priority={12} />
+          <BuiltIcon className="work-arrow"><ArrowDownRight strokeWidth={1} /></BuiltIcon>
+        </div>
+
+        <article id="flowstate" className="flow-project project">
+          <div className="project-rail mono"><TypeWords>01 / FLOWSTATE</TypeWords><TypeWords>WEBGL · JAVASCRIPT · ELECTRON</TypeWords></div>
+          <div className="flow-layout">
+            <div className="flow-info">
+              <BuiltText as="h3" className="project-title" id="flow-title" lines={['Flowstate']} priority={12} />
+              <BuiltText id="flow-description" className="project-lead"
+                lines={['A fluid field you can push around with a mouse or multiple fingers. The browser routes input to desktop or touch-specific WebGL code.']} />
+              <div className="project-links">
+                <ProjectLink href={projects.flowstate.live}>Live site</ProjectLink>
+                <ProjectLink href={projects.flowstate.repo}>Repository</ProjectLink>
+              </div>
+              <ol className="fluid-pipeline mono" aria-label="Fluid simulation pipeline">
+                <li><BuiltIcon className="pipeline-joint" /><TypeWords>Pointer input</TypeWords></li>
+                <li><BuiltIcon className="pipeline-joint" /><TypeWords>Velocity + dye splats</TypeWords></li>
+                <li><BuiltIcon className="pipeline-joint" /><TypeWords>Pressure + advection</TypeWords></li>
+                <li><BuiltIcon className="pipeline-joint" /><TypeWords>WebGL draw</TypeWords></li>
+              </ol>
+            </div>
+            <FlowstatePreview />
+          </div>
+          <div className="project-notes">
+            <BuiltText id="flow-implementation" lines={['The pressure solve and advection passes update the velocity and dye textures on the GPU. Manual hue, saturation and lightness controls change the injected color. An Electron entry point loads the same page in a desktop window.']} />
+            <div>
+              <BuildAction className="inline-link mono" href={sourceFiles[1].href} label="Read the dye shader" trailing={<ArrowUpRight size={14} />} />
+              <Changes project={projects.flowstate} id="flowstate" />
             </div>
           </div>
-        </div>
+        </article>
 
-        <div className="project-list">
-          {projects.map((project, index) => (
-            <article
-              className={`project project--${project.layout}`}
-              key={project.id}
-              aria-labelledby={`${project.id}-title`}
-            >
-              <div className="project-copy">
-                <div className="project-top">
-                  <BuiltText
-                    id={`${project.id}-kicker`}
-                    as="span"
-                    lines={[project.kicker]}
-                    className="project-kicker"
-                    priority={7}
-                    label={`${project.id} / kicker`}
-                  />
-                  <BuiltText
-                    id={`${project.id}-number`}
-                    as="span"
-                    lines={[String(index + 1).padStart(2, '0')]}
-                    className="project-number"
-                    priority={4}
-                    label={`${project.id} / index`}
-                  />
-                </div>
-
-                <BuiltText
-                  id={`${project.id}-title`}
-                  as="h3"
-                  className="project-title"
-                  lines={[project.name]}
-                  priority={9}
-                  label={`${project.id} / title`}
-                />
-
-                <BuiltText
-                  id={`${project.id}-summary`}
-                  as="p"
-                  lines={[project.summary]}
-                  className="project-summary"
-                  priority={8}
-                  label={`${project.id} / summary`}
-                />
-
-                <dl className="project-meta">
-                  {[
-                    { term: 'Role', value: project.role, id: `${project.id}-role` },
-                    { term: 'Stack', value: project.stack, id: `${project.id}-stack` },
-                    { term: 'Year', value: project.year, id: `${project.id}-year` },
-                    { term: 'Status', value: project.status, id: `${project.id}-status` },
-                  ].map((item) => (
-                    <div className="meta-row" key={item.id}>
-                      <BuiltText
-                        id={`${item.id}-term`}
-                        as="dt"
-                        lines={[item.term]}
-                        className="meta-term"
-                        priority={4}
-                        label={`${item.id} / term`}
-                      />
-                      <BuiltText
-                        id={`${item.id}-value`}
-                        as="dd"
-                        lines={[item.value]}
-                        className="meta-value"
-                        priority={4}
-                        label={`${item.id} / value`}
-                      />
-                    </div>
-                  ))}
-                </dl>
-
-                <div className="project-metrics">
-                  {project.stats.map((metric, metricIndex) => (
-                    <BuiltText
-                      key={`${project.id}-metric-${metricIndex}`}
-                      id={`${project.id}-metric-${metricIndex}`}
-                      as="span"
-                      lines={[metric]}
-                      className="project-metric"
-                      priority={3}
-                      label={`${project.id} / metric`}
-                    />
-                  ))}
-                </div>
-
-                <a className="project-note" href={project.repo} target="_blank" rel="noreferrer">
-                  <BuiltIcon id={`${project.id}-note-icon`} priority={3} className="project-note-icon">
-                    <ArrowUpRight size={14} strokeWidth={1.6} />
-                  </BuiltIcon>
-                  <BuiltText
-                    id={`${project.id}-note`}
-                    as="p"
-                    lines={['View source on GitHub']}
-                    className="project-note-text"
-                    priority={3}
-                    label={`${project.id} / note`}
-                  />
-                </a>
+        <article id="agent-portfolio" className="agent-project project">
+          <div className="project-rail mono"><TypeWords>02 / THIS SITE</TypeWords><TypeWords>REACT · TYPESCRIPT · CANVAS 2D</TypeWords></div>
+          <div className="agent-layout">
+            <ArchDiagram />
+            <div>
+              <BuiltText as="h3" className="project-title" id="agent-title" lines={['Agent-driven', 'portfolio']} priority={12} />
+              <BuiltText id="agent-description" className="project-lead"
+                lines={['This page is its own demo. Simulated collaborators claim visible components, build them and follow the real DOM caret as text wraps.']} />
+              <div className="project-links">
+                <BuildAction className="project-link project-link--replay mono" label="Replay this page" trailing={<RotateCcw size={14} />} onClick={() => engine?.replay({ fromTop: true })} />
+                <ProjectLink href={projects.portfolio.repo}>Repository</ProjectLink>
+                <ProjectLink href={projects.portfolio.live}>Live site</ProjectLink>
               </div>
+            </div>
+          </div>
+          <div className="project-notes">
+            <BuiltText id="agent-implementation" lines={['React owns the interface. The construction loop updates text, reveal progress and cursor physics outside React. GitHub Actions builds the Vite app and publishes it to Pages.']} />
+            <div>
+              <BuildAction className="inline-link mono" href={`${projects.portfolio.repo}/blob/main/src/agents/AgentEngine.ts`} label="Inspect the engine" trailing={<ArrowUpRight size={14} />} />
+              <Changes project={projects.portfolio} id="portfolio" />
+            </div>
+          </div>
+        </article>
 
-              <div className="project-visual">
-                <div className="arch-frame" style={{padding:'24px', minHeight:'260px', display:'flex', flexDirection:'column', justifyContent:'space-between'}}>
-                  <BuiltText id={`${project.id}-preview-label`} lines={['Live project']} className="mono-note" />
-                  <BuiltIcon id={`${project.id}-preview-icon`} className="cap-arrow"><ArrowUpRight size={64} strokeWidth={1} /></BuiltIcon>
-                  <a href={project.href} target="_blank" rel="noreferrer"><BuiltText id={`${project.id}-preview-link`} lines={['Open live demo ↗']} className="project-title" /></a>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+        <article id="c-projects" className="c-project project">
+          <div className="project-rail mono"><TypeWords>03 / C PROJECTS</TypeWords><TypeWords>C · STANDARD I/O · CLI</TypeWords></div>
+          <div className="c-layout">
+            <div>
+              <BuiltText as="h3" className="project-title" id="c-title" lines={['C Projects']} priority={12} />
+              <BuiltText id="c-description" className="project-lead"
+                lines={['Small C exercises for arithmetic, file I/O, console menus and command-line arguments.']} />
+              <RepositoryFiles files={['atm.c', 'CALCI.c', 'FEEDBACK.c', 'STDDATABASE.c', 'STDGRADE.c']}
+                repo={projects.c.repo} revision={projects.c.revision} />
+              <div className="project-links"><ProjectLink href={projects.c.repo}>Repository</ProjectLink></div>
+            </div>
+            <CProjectPreview />
+          </div>
+          <div className="project-notes">
+            <BuiltText id="c-implementation" lines={['The grade report reads five marks from argv. A mark below 35 fails the report. The calculator and feedback exercises use legacy conio.h.']} />
+            <div><BuildAction className="inline-link mono" href={sourceFiles[2].href} label="Read the report source" trailing={<ArrowUpRight size={14} />} /><Changes project={projects.c} id="c" /></div>
+          </div>
+        </article>
+
+        <article className="private-project project" id="motionwall">
+          <div className="project-rail mono"><TypeWords>04 / MOTIONWALL</TypeWords><span><BuiltIcon><LockKeyhole size={14} /></BuiltIcon> <TypeWords>PRIVATE PROJECT</TypeWords></span></div>
+          <div className="private-body">
+            <div>
+              <BuiltText as="h3" className="project-title" id="motionwall-title" lines={['MotionWall Android']} />
+              <BuiltText id="motionwall-summary" className="project-lead" lines={['A private Android project. Source and previews are private.']} />
+            </div>
+            <BuiltIcon className="private-mark"><Binary strokeWidth={0.75} /></BuiltIcon>
+          </div>
+        </article>
+
+        <BuildAction className="github-index mono" href="https://github.com/saba-io?tab=repositories" label="Browse public repositories" leading={<Github size={18} />} trailing={<ArrowUpRight size={16} />} />
       </div>
     </section>
   );

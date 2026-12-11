@@ -1,36 +1,53 @@
-import { BuiltText } from '../components/Build';
+import { ArrowDown, ArrowUpRight, Braces, Github } from 'lucide-react';
+import type { AgentEngine } from '../agents/AgentEngine';
+import { AgentToolbar } from '../components/AgentToolbar';
+import { AgentName } from '../components/AgentName';
+import { BuildAction, BuiltIcon, BuiltText, TypeWords } from '../components/Build';
+import { CodeEditor } from '../components/CodeEditor';
+import { Terminal } from '../components/Terminal';
+import { github } from '../config/site';
 
-export function Hero() {
+export function Hero({ engine, animateName }: { engine: AgentEngine | null; animateName: boolean }) {
   return (
-    <section
-      id="top"
-      data-section="hero"
-      className="relative w-full min-h-[calc(100svh-72px)] mt-[72px] flex flex-col justify-center bg-black text-white overflow-hidden px-4 md:px-10"
-    >
-      <BuiltText
-        id="hero-cell-1"
-        as="h1"
-        lines={['SABAREESH M']}
-        priority={10}
-        label="Sabareesh M"
-        className="block uppercase select-none whitespace-nowrap"
-        style={{
-          fontFamily: "'Inter Tight', sans-serif",
-          fontWeight: 900,
-          fontSize: 'clamp(1.5rem, 12vw, 15rem)',
-          lineHeight: 0.95,
-          letterSpacing: '-0.055em',
-        }}
-      />
-
-      <BuiltText
-        id="hero-description"
-        as="p"
-        lines={['Developer and computer science student.']}
-        priority={8}
-        label="Introduction"
-        className="mt-6 text-white/70 text-base md:text-xl"
-      />
+    <section id="top" data-section="hero" className="hero">
+      <div className="shell">
+        <div className="hero-frame">
+          <BuiltIcon className="hero-corner hero-corner--start"><i /></BuiltIcon>
+          <BuiltIcon className="hero-corner hero-corner--end"><i /></BuiltIcon>
+          <div className="hero-index mono">
+            <span className="hero-index-label"><BuiltIcon><i /></BuiltIcon> <TypeWords>DEVELOPER WORKSPACE</TypeWords></span>
+            <TypeWords className="hero-path">~/saba-io</TypeWords>
+            <BuiltIcon><Braces size={18} /></BuiltIcon>
+          </div>
+          <div className="hero-title-wrap">
+            <AgentName id="hero-name" className="hero-title" priority={20} active={animateName} />
+          </div>
+          <div className="hero-intro">
+            <div className="hero-identity">
+              <BuiltIcon className="hero-bracket">[</BuiltIcon>
+              <div>
+                <BuiltText as="p" id="hero-role" lines={['Software developer']} priority={13} />
+                <BuiltText as="p" id="hero-degree" lines={['B.E. Computer Science & Engineering']} priority={12} />
+              </div>
+              <BuiltIcon className="hero-bracket">]</BuiltIcon>
+            </div>
+            <BuiltText id="hero-interest" className="hero-interest"
+              lines={['I build interactive software and explore what browsers, GPUs and local models can do.']} priority={10} />
+            <div className="hero-links mono">
+              <BuildAction href="#work" className="button-accent" label="View projects" priority={15} trailing={<ArrowDown size={15} />} />
+              <BuildAction href={github} className="hero-github" aria-label="GitHub profile" leading={<Github size={17} />} trailing={<ArrowUpRight size={13} />} />
+            </div>
+          </div>
+          <div className="desk">
+            <CodeEditor />
+            <Terminal />
+          </div>
+          <div className="hero-bottom">
+            <AgentToolbar engine={engine} />
+            <BuildAction href="#work" className="hero-scroll mono" label="Scroll to work" trailing={<ArrowDown size={14} />} />
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

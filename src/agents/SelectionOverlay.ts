@@ -43,6 +43,8 @@ export class SelectionOverlay {
       const rect = record.el.getBoundingClientRect();
       if (rect.width < 2 || rect.height < 2) {
         box.root.classList.remove('is-on');
+        box.guideX.classList.remove('is-on');
+        box.guideY.classList.remove('is-on');
         continue;
       }
       const pad = 5;
@@ -52,8 +54,11 @@ export class SelectionOverlay {
         width: rect.width + pad * 2,
         height: rect.height + pad * 2,
       });
-      box.label.textContent =
-        agent.state === 'construct' ? `${record.label} · building` : record.label;
+      box.label.hidden = record.el.matches('.build-words, .build-action');
+      if (!box.label.hidden) {
+        box.label.textContent =
+          agent.state === 'construct' ? `${record.label} · building` : record.label;
+      }
 
       const centerY = rect.top + rect.height / 2;
       const centerX = rect.left + rect.width / 2;
@@ -85,7 +90,15 @@ export class SelectionOverlay {
 
   private ensure(agent: Agent): Box {
     const existing = this.boxes.get(agent.profile.id);
-    if (existing) return existing;
+    if (existing) {
+      if (existing.color !== agent.profile.color) {
+        existing.color = agent.profile.color;
+        for (const element of [existing.root, existing.guideX, existing.guideY]) {
+          element.style.setProperty('--agent', existing.color);
+        }
+      }
+      return existing;
+    }
 
     const root = document.createElement('div');
     root.className = 'selection-box';
@@ -111,6 +124,10 @@ export class SelectionOverlay {
     const box: Box = { root, label, guideX, guideY, color: agent.profile.color };
     this.boxes.set(agent.profile.id, box);
     return box;
+  }
+
+  mount(host: HTMLElement): void {
+    host.append(this.container);
   }
 
   destroy(): void {

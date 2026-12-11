@@ -1,160 +1,61 @@
-import { ArrowUpRight } from 'lucide-react';
-import { capabilities } from '../config/site';
-import { BuiltIcon, BuiltText } from '../components/Build';
-import { ArchDiagram } from '../components/ArchDiagram';
+import { Braces, CodeXml, Cpu, GitBranch, Layers3 } from 'lucide-react';
+import { BuiltIcon, BuiltText, TypeWords } from '../components/Build';
+
+const technologies = [
+  {
+    label: 'Interface',
+    where: 'Portfolio + Flowstate',
+    icon: CodeXml,
+    marks: [['react', 'React'], ['typescript', 'TypeScript'], ['javascript', 'JavaScript'], ['html5', 'HTML'], ['css', 'CSS']],
+  },
+  {
+    label: 'Graphics + desktop',
+    where: 'Flowstate',
+    icon: Layers3,
+    marks: [['webgl', 'WebGL'], ['electron', 'Electron']],
+  },
+  {
+    label: 'Programs + tooling',
+    where: 'C exercises + project workflow',
+    icon: GitBranch,
+    marks: [['c', 'C'], ['git', 'Git'], ['github', 'GitHub'], ['linux', 'Linux']],
+  },
+  {
+    label: 'Exploring',
+    where: 'Languages + local AI',
+    icon: Cpu,
+    marks: [['cplusplus', 'C++'], ['python', 'Python'], ['openjdk', 'Java · OpenJDK'], ['rust', 'Rust']],
+  },
+] as const;
 
 export function Expertise() {
   return (
-    <section id="expertise" className="section expertise" data-section="expertise">
+    <section id="expertise" data-section="stack" className="stack-section">
       <div className="shell">
-        <div className="section-head">
-          <BuiltText
-            id="expertise-eyebrow"
-            as="div"
-            lines={['02 / Expertise']}
-            className="eyebrow"
-            priority={10}
-            label="expertise / eyebrow"
-          />
-          <div className="expertise-head-grid">
-            <BuiltText
-              id="expertise-title"
-              as="h2"
-              lines={['What I like', 'to build.']}
-              className="display"
-              priority={10}
-              label="expertise / headline"
-            />
-            <div className="expertise-lede">
-              <BuiltText
-                id="expertise-lede"
-                as="p"
-                lines={[
-                  'I work on personal projects across software and the web.',
-                  'I am also exploring how local AI agents can use tools.',
-                ]}
-                className="body-copy"
-                priority={9}
-                label="expertise / lede"
-              />
-              <BuiltText
-                id="expertise-index"
-                as="p"
-                lines={['Software / AI / Tools / Interfaces']}
-                className="mono-note"
-                priority={5}
-                label="expertise / index"
-              />
-            </div>
+        <div className="section-index mono"><TypeWords>02 / STACK</TypeWords><BuiltIcon><Braces size={18} /></BuiltIcon></div>
+        <div className="stack-layout">
+          <div className="stack-heading">
+            <BuiltText as="h2" id="stack-title" lines={['Tools', '& traces.']} priority={12} />
+            <BuiltIcon className="stack-glyph mono">[<span> ]</span></BuiltIcon>
           </div>
-        </div>
-
-        <div className="capabilities">
-          {capabilities.map((capability) => (
-            <article className="capability-row" key={capability.id}>
-              <BuiltText
-                id={`${capability.id}-index`}
-                as="span"
-                lines={[capability.index]}
-                className="cap-index"
-                priority={4}
-                label={`${capability.id} / index`}
-              />
-              <div className="cap-main">
-                <BuiltText
-                  id={`${capability.id}-title`}
-                  as="h3"
-                  lines={[capability.title]}
-                  className="cap-title"
-                  priority={9}
-                  label={`${capability.id} / title`}
-                />
-                <BuiltText
-                  id={`${capability.id}-desc`}
-                  as="p"
-                  lines={[capability.description]}
-                  className="cap-desc"
-                  priority={7}
-                  label={`${capability.id} / description`}
-                />
+          <div className="stack-tree">
+            {technologies.map(({ label, where, icon: Icon, marks }, index) => (
+              <div className="stack-row" key={label}>
+                <div className="stack-label">
+                  <BuiltIcon className="stack-node-icon"><Icon size={18} strokeWidth={1.5} /></BuiltIcon>
+                  <div><BuiltText as="h3" id={`stack-group-${index}`} lines={[label]} /><TypeWords className="mono">{where}</TypeWords></div>
+                </div>
+                <ul className="stack-marks mono">
+                  {marks.map(([mark, name]) => (
+                    <li key={mark}>
+                      <BuiltIcon id={`mark-${mark}`}><img src={`${import.meta.env.BASE_URL}marks/${mark}.svg`} alt="" width={23} height={23} loading="lazy" decoding="async" /></BuiltIcon>
+                      <TypeWords>{name}</TypeWords>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="cap-side">
-                <BuiltText
-                  id={`${capability.id}-tags`}
-                  as="span"
-                  lines={[capability.tags.join(' · ')]}
-                  className="cap-tags"
-                  priority={3}
-                  label={`${capability.id} / tags`}
-                />
-                <BuiltIcon id={`${capability.id}-arrow`} priority={4} className="cap-arrow">
-                  <ArrowUpRight size={18} strokeWidth={1.5} />
-                </BuiltIcon>
-              </div>
-            </article>
-          ))}
-        </div>
-
-        <div className="arch-panel">
-          <div className="arch-copy">
-            <BuiltText
-              id="arch-eyebrow"
-              as="div"
-              lines={['Agent architecture concept']}
-              className="eyebrow"
-              priority={8}
-              label="arch / eyebrow"
-            />
-            <BuiltText
-              id="arch-title"
-              as="h3"
-              lines={['How an agent', 'could work.']}
-              className="arch-title"
-              priority={8}
-              label="arch / title"
-            />
-            <BuiltText
-              id="arch-desc"
-              as="p"
-              lines={[
-                'An exploratory design for an agent that takes a request,',
-                'plans an action and uses tools to complete it.',
-              ]}
-              className="body-copy"
-              priority={7}
-              label="arch / description"
-            />
-            <ul className="arch-facts">
-              <li>
-                <BuiltText
-                  id="arch-fact-1"
-                  as="span"
-                  lines={['Local inference']}
-                  priority={3}
-                  label="arch / fact 1"
-                />
-              </li>
-              <li>
-                <BuiltText
-                  id="arch-fact-2"
-                  as="span"
-                  lines={['Tool execution']}
-                  priority={3}
-                  label="arch / fact 2"
-                />
-              </li>
-              <li>
-                <BuiltText
-                  id="arch-fact-3"
-                  as="span"
-                  lines={['Memory and feedback']}
-                  priority={3}
-                  label="arch / fact 3"
-                />
-              </li>
-            </ul>
+            ))}
           </div>
-          <ArchDiagram />
         </div>
       </div>
     </section>

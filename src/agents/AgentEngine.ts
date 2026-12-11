@@ -1,8 +1,10 @@
-import { AGENT_PROFILES } from '../config/agents';
+import { createAgentProfiles, createFighterProfile, MAX_FIGHTER_COUNT } from '../config/agents';
 import { rectCenter } from '../utils/dom';
-import { random } from '../utils/random';
+import { random, randomInt, shuffle } from '../utils/random';
 import { AgentController } from './AgentController';
 import { ComponentRegistry, isTextKind } from './ComponentRegistry';
+import { CursorDuel } from './CursorDuel';
+import { CursorPhysics } from './CursorPhysics';
 import { CursorRenderer } from './CursorRenderer';
 import { PerformanceManager } from './PerformanceManager';
 import { RevealController } from './RevealController';
@@ -10,9 +12,9 @@ import { ScrollObserver } from './ScrollObserver';
 import { SelectionOverlay } from './SelectionOverlay';
 import { TaskScheduler } from './TaskScheduler';
 import { TypingEngine } from './TypingEngine';
-import type { Agent, EngineSnapshot, SnapshotListener } from './types';
+import type { Agent, EngineSnapshot, RegisteredComponent, SnapshotListener, Vec } from './types';
 
-const IDLE_EXIT_MS = 1800;
+const IDLE_EXIT_MS = 350;
 
 /**
  * The multi-agent construction engine.
@@ -28,9 +30,16 @@ export class AgentEngine {
   private typing = new TypingEngine(this.registry);
   private reveal = new RevealController(this.registry);
   private agents = new AgentController();
+  private duel = new CursorDuel();
+  private fighters: Agent[] = [];
+  private introBearing: number | null = null;
+  private nameSectors: number[] = [];
+  private nameEntries = new Map<Agent, number>();
+  private profiles = createAgentProfiles();
   private perf = new PerformanceManager();
   private scroll: ScrollObserver | null = null;
   private overlay: SelectionOverlay | null = null;
+  private overlayHost: HTMLElement | null = null;
   private renderer: CursorRenderer | null = null;
   private canvas: HTMLCanvasElement | null = null;
 
@@ -38,12 +47,13 @@ export class AgentEngine {
   private raf = 0;
   private running = false;
   private paused = false;
+  private skipped = false;
   private pausedAt = 0;
   private lastNow = 0;
   private lastEmit = 0;
   private started = false;
   private resizedAt = 0;
-  private sweepQueued = false;
+  private scrollRaf = 0;
   private removeMotionListener: (() => void) | null = null;
 
   get isPaused(): boolean {
@@ -68,16 +78,18 @@ export class AgentEngine {
     this.renderer = new CursorRenderer(this.canvas);
     this.overlay = new SelectionOverlay();
 
-    this.agents.setProfiles(this.profiles());
+    this.syncProfiles();
 
-    this.scroll = new ScrollObserver((id) => this.onComponent(id));
-    this.scroll.observeAll();
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.scroll = new ScrollObserver((el, visible) => this.onVisibility(el, visible));
+      this.scroll.observeAll();
+    }
 
     window.addEventListener('resize', this.onResize);
     window.addEventListener('scroll', this.onScroll, { passive: true });
     this.removeMotionListener = this.perf.onChange(() => this.onMotionChange());
 
-    if (this.perf.reducedMotion) {
+    if (this.perf.reducedMotion || !this.scroll) {
       this.skip();
       return;
     }
@@ -85,59 +97,173 @@ export class AgentEngine {
     this.emit(true);
   }
 
-  private profiles() {
-    return AGENT_PROFILES.slice(0, this.perf.agentBudget());
+  registerElement(el: HTMLElement): void {
+    if (!this.started) return;
+    const record = this.registry.register(el);
+    if (!record) return;
+    if (this.skipped || this.perf.reducedMotion) this.registry.complete(record);
+    else this.scroll?.observe(el);
+    this.emit();
   }
 
-  private onComponent(id: string): void {
-    const activated = this.registry.activateComponent(id);
-    if (this.registry.nextTask() === null) return;
-    if (activated === 0 && this.registry.pendingVisibleCount() === 0) return;
+  unregisterElement(el: HTMLElement): void {
+    const record = this.registry.unregister(el);
+    if (!record) return;
+    this.scroll?.unobserve(el);
+    this.finishAgentFor(record.id);
+    this.emit();
+  }
 
-    this.agents.setProfiles(this.profiles());
+  retypeText(id: string, fromLeft: boolean): boolean {
+    const record = this.registry.get(id);
+    if (!record?.completed || !this.scroll || this.paused || this.skipped || this.perf.reducedMotion) return false;
+    if (record.kind !== 'text' || record.lines.length !== 1 || !this.registry.inScope(record.el)) return false;
+    const line = record.lines[0]!;
+    const positions = Array.from(line.matchAll(/\S/g), (match) => match.index!);
+    if (!positions.length) return false;
+    const start = fromLeft || positions.length === 1 ? 0 : randomInt(1, positions.length - 1);
+    const count = randomInt(2, fromLeft ? Math.max(2, positions.length) : 5);
+    this.registry.resetRecord(record, false, { letters: positions.slice(start, start + count), step: 0 });
+    this.scroll.observe(record.el);
+    return true;
+  }
+
+  setOverlayHost(host: HTMLElement | null, preserveFrame = false): void {
+    this.duel.stop(performance.now());
+    this.introBearing = null;
+    this.overlayHost = host;
+    this.renderer?.useIntroPointers(false);
+    this.registry.setScope(host);
+    if (this.canvas) (host ?? document.body).append(this.canvas);
+    this.overlay?.mount(host ?? document.body);
+    this.overlay?.hideAll();
+    if (!preserveFrame) this.renderer?.draw([], performance.now());
+
     for (const agent of this.agents.agents) {
-      if (!agent.visible && (agent.state === 'idle' || agent.state === 'exit')) {
-        this.agents.respawn(agent, performance.now());
+      const record = agent.taskId ? this.registry.get(agent.taskId) : undefined;
+      if (!record || (host && host.contains(record.el))) continue;
+      if (host || record.el.closest('dialog')) {
+        this.releaseConstruction(record);
+        this.finishAgentFor(record.id);
       }
     }
+    if (this.registry.nextTask()) this.wake();
+  }
+
+  playOverlay(host: HTMLElement): void {
+    this.setOverlayHost(host);
+    if (this.perf.reducedMotion || !this.scroll) return;
+
+    if (this.skipped) {
+      this.skipped = false;
+      for (const record of this.registry.all) {
+        if (host.contains(record.el)) this.registry.resetRecord(record);
+      }
+      this.scroll.observeAll();
+    }
+    this.introBearing = random(0, 2 * Math.PI);
+    this.renderer?.useIntroPointers(true);
+    if (this.paused) this.resume();
     this.wake();
+  }
+
+  playCursorDuel(count: number): boolean {
+    if (!Number.isInteger(count) || count < 1 || count > MAX_FIGHTER_COUNT) return false;
+    if (this.paused || this.perf.reducedMotion || this.duel.active) return false;
+    if (this.overlayHost && this.introBearing === null) return false;
+
+    while (this.fighters.length < count) {
+      const index = this.fighters.length;
+      this.fighters.push(CursorPhysics.createAgent(createFighterProfile(index), index));
+    }
+    this.duel.start(shuffle(this.fighters.slice(0, count)), performance.now());
+    this.wake();
+    return true;
+  }
+
+  stopCursorDuel(): void {
+    if (!this.duel.active) return;
+    this.duel.stop(performance.now());
+    this.wake();
+  }
+
+  carryOverlayAgents(destination: HTMLElement): void {
+    this.duel.stop(performance.now());
+    this.introBearing = null;
+    this.registry.setScope(destination);
+    this.overlay?.hideAll();
+
+    for (const agent of this.agents.agents) {
+      const record = agent.taskId ? this.registry.get(agent.taskId) : undefined;
+      if (record && destination.contains(record.el)) continue;
+      if (record) this.releaseConstruction(record);
+      if (!agent.visible) continue;
+      agent.taskId = null;
+      agent.path = null;
+      agent.ripple = null;
+      agent.state = 'idle';
+      agent.stateSince = performance.now();
+    }
+    this.wake();
+  }
+
+  setAgentLimit(limit: number | null): void {
+    this.perf.setAgentLimit(limit);
+    this.syncProfiles();
+    this.emit(true);
+  }
+
+  private syncProfiles(): void {
+    const profiles = this.profiles.slice(0, this.perf.agentBudget());
+    const current = this.agents.agents;
+    if (profiles.length === current.length && profiles.every((profile, index) => profile === current[index]?.profile)) return;
+
+    for (const agent of this.agents.agents.slice(profiles.length)) {
+      this.nameEntries.delete(agent);
+      const record = agent.taskId ? this.registry.get(agent.taskId) : undefined;
+      if (record && !record.completed) this.releaseConstruction(record);
+    }
+
+    this.agents.setProfiles(profiles);
+    this.overlay?.hideAll();
+    this.emit(true);
+    if (this.registry.nextTask()) this.wake();
+  }
+
+  private onVisibility(el: HTMLElement, visible: boolean): void {
+    const record = this.registry.get(el.dataset.id ?? '');
+    if (!record || record.el !== el || record.completed || record.visible === visible) return;
+    this.registry.setVisible(record, visible);
+    if (!visible && record.assignedTo) {
+      this.releaseConstruction(record);
+      this.finishAgentFor(record.id);
+    }
+    if (visible && this.registry.inScope(record.el)) this.wake();
   }
 
   private onMotionChange(): void {
     if (this.perf.reducedMotion) this.skip();
+    this.syncProfiles();
   }
 
   private onResize = (): void => {
     this.renderer?.resize();
+    this.syncProfiles();
     const now = performance.now();
     if (now - this.resizedAt < 180) return;
     this.resizedAt = now;
-    this.registry.measureAll();
-    this.syncTargets(now);
+    this.duel.stop(now);
+    if (!this.paused) this.syncTargets(now);
     this.wake();
   };
 
   private onScroll = (): void => {
-    if (this.sweepQueued) return;
-    this.sweepQueued = true;
-    requestAnimationFrame(() => {
-      this.sweepQueued = false;
-      this.sweepPassedComponents();
-      this.syncTargets(performance.now());
+    if (this.scrollRaf) return;
+    this.scrollRaf = requestAnimationFrame(() => {
+      this.scrollRaf = 0;
+      if (!this.paused) this.syncTargets(performance.now());
     });
   };
-
-  /** Finish components the visitor has already scrolled past. */
-  private sweepPassedComponents(): void {
-    for (const record of this.registry.all) {
-      if (record.completed || !record.visible) continue;
-      const rect = record.el.getBoundingClientRect();
-      if (rect.bottom < -80) {
-        this.registry.complete(record);
-        this.finishAgentFor(record.id);
-      }
-    }
-  }
 
   private syncTargets(now: number): void {
     for (const agent of this.agents.agents) {
@@ -145,11 +271,40 @@ export class AgentEngine {
       const record = this.registry.get(agent.taskId);
       if (!record || record.completed) continue;
       const rect = record.el.getBoundingClientRect();
-      const target = rectCenter(rect);
+      const target = this.approachPoint(record, rect);
       if (Math.hypot(target.x - agent.target.x, target.y - agent.target.y) > 60) {
         this.agents.retarget(agent, target, now);
       }
     }
+  }
+
+  private approachPoint(record: RegisteredComponent, rect: DOMRect): Vec {
+    if (!isTextKind(record.kind) || !record.spans[0]) return this.revealPoint(record, rect);
+    if (record.typedChars > 0) {
+      const line = record.spans.reduce((last, span) => Number(span.dataset.charCount) > 0 ? span : last, record.spans[0]);
+      const range = document.createRange();
+      const last = line.lastChild;
+      if (record.edit?.step === 0 && last?.nodeType === Node.TEXT_NODE) {
+        range.setStart(last, record.edit.letters[0]!);
+        range.collapse(true);
+      } else {
+        range.selectNodeContents(last?.lastChild ?? last ?? line);
+        range.collapse(false);
+      }
+      const tail = range.getBoundingClientRect();
+      if (tail.height > 0) return { x: tail.right + 2, y: tail.bottom + 2 };
+    }
+    const line = record.spans[0].getBoundingClientRect();
+    return { x: line.left + 2, y: line.bottom };
+  }
+
+  private revealPoint(record: RegisteredComponent, rect: DOMRect): Vec {
+    const center = rectCenter(rect);
+    const sweep = record.kind === 'image' || record.kind === 'graphic' || record.kind === 'button' || record.kind === 'icon';
+    return {
+      x: sweep ? rect.left + Math.min(record.revealProgress, 0.98) * rect.width : center.x,
+      y: Math.max(20, Math.min(window.innerHeight - 24, center.y)),
+    };
   }
 
   private update(now: number, dt: number): void {
@@ -157,6 +312,7 @@ export class AgentEngine {
     for (const id of this.typing.tick(now)) this.completeComponent(id, now);
     for (const id of this.reveal.tick(now)) this.completeComponent(id, now);
 
+    this.duel.tick(now);
     this.agents.tick(now);
 
     for (const agent of this.agents.agents) {
@@ -183,24 +339,33 @@ export class AgentEngine {
   }
 
   private assignOrExit(agent: Agent, now: number): void {
-    const record = this.scheduler.claim(agent.profile.id);
+    const record = this.scheduler.claim(agent.profile.id, !agent.visible);
     if (!record) {
-      if (this.registry.pendingVisibleCount() > 0) return;
-      if (now - agent.stateSince > IDLE_EXIT_MS) this.agents.sendExit(agent, now);
+      if (agent.visible && now - agent.stateSince > IDLE_EXIT_MS) this.agents.sendExit(agent, now);
       return;
     }
 
     const rect = record.el.getBoundingClientRect();
-    if (rect.bottom < -40 || rect.top > window.innerHeight + 260) {
-      this.registry.complete(record);
+    if (!rect.width || rect.bottom < -40 || rect.top > window.innerHeight + 100) {
+      this.registry.setVisible(record, false);
+      this.releaseConstruction(record);
       return;
     }
 
-    if (!agent.visible) this.agents.respawn(agent, now);
+    if (!agent.visible) {
+      let bearing = this.introBearing === null ? undefined : this.introBearing + 2 * Math.PI
+        * this.agents.agents.indexOf(agent) / this.agents.agents.length;
+      if (record.el.dataset.enterFromEdge) {
+        if (!this.nameSectors.length) this.nameSectors = shuffle([0, 1, 2, 3, 4, 5, 6, 7]);
+        bearing = (this.nameSectors.pop()! + random(0.1, 0.9)) * Math.PI / 4;
+        this.nameEntries.set(agent, bearing);
+      }
+      this.agents.respawn(agent, now, bearing);
+    }
     agent.taskId = record.id;
     agent.state = 'assign';
     agent.stateSince = now;
-    const target = rectCenter(rect);
+    const target = this.approachPoint(record, rect);
     const offset = { x: target.x + random(-3, 3), y: target.y + random(-2, 2) };
     this.agents.sendTo(agent, offset, now);
   }
@@ -226,8 +391,12 @@ export class AgentEngine {
     }
     agent.state = 'construct';
     agent.stateSince = now;
-    if (isTextKind(record.kind)) this.typing.begin(record);
-    else this.reveal.begin(record);
+    if (isTextKind(record.kind)) {
+      record.el.style.setProperty('--typing-ink', agent.profile.color);
+      this.typing.begin(record);
+    } else {
+      this.reveal.begin(record);
+    }
   }
 
   private followTask(agent: Agent, now: number, dt: number): void {
@@ -249,40 +418,49 @@ export class AgentEngine {
     }
     const rect = record.el.getBoundingClientRect();
 
-    // Safety net: never let an agent work on content nobody can see.
-    if (rect.bottom < -80) {
-      this.registry.complete(record);
-      agent.state = 'complete';
-      agent.stateSince = now;
-      agent.taskId = null;
-      return;
-    }
-    if (now - agent.stateSince > 25000) {
-      this.registry.complete(record);
-      agent.state = 'complete';
-      agent.stateSince = now;
-      agent.taskId = null;
+    if (!rect.width || rect.bottom < -80 || rect.top > window.innerHeight + 160) {
+      this.registry.setVisible(record, false);
+      this.releaseConstruction(record);
+      this.finishAgentFor(record.id, now);
       return;
     }
 
-    const caret = record.typing
-      ? record.el.querySelector<HTMLElement>('.tw-caret')
-      : null;
-
+    const caret = record.typing ? record.caret : null;
+    if (caret && record.el.dataset.followCaret) {
+      const viewport = record.el.closest<HTMLElement>('[data-output-viewport]');
+      if (viewport) {
+        const bounds = viewport.getBoundingClientRect();
+        const bottom = caret.getBoundingClientRect().bottom;
+        if (bottom > bounds.bottom - 12) viewport.scrollTop += bottom - bounds.bottom + 16;
+      }
+    }
     const caretRect = caret?.getBoundingClientRect();
 
     const target = caretRect && caretRect.height > 0
       ? { x: caretRect.right + 2, y: caretRect.bottom + 2 }
-      : rectCenter(rect);
+      : this.revealPoint(record, rect);
 
     this.agents.workNear(agent, target, now, dt);
+  }
+
+  private releaseConstruction(record: RegisteredComponent): void {
+    if (record.typing) this.typing.suspend(record);
+    if (record.revealing) this.reveal.suspend(record);
+    record.assignedTo = null;
   }
 
   private completeComponent(id: string, now: number): void {
     const record = this.registry.get(id);
     if (!record || record.completed) return;
+    const nameAgent = record.el.dataset.enterFromEdge ? this.agents.agents.find((agent) => agent.taskId === id) : undefined;
     this.registry.complete(record);
+    this.scroll?.unobserve(record.el);
     this.finishAgentFor(id, now);
+    if (nameAgent?.visible) {
+      const entry = this.nameEntries.get(nameAgent) ?? random(0, 2 * Math.PI);
+      this.agents.sendExit(nameAgent, now, entry + random(Math.PI * 0.5, Math.PI * 1.5));
+      this.nameEntries.delete(nameAgent);
+    }
     this.wake();
   }
 
@@ -301,6 +479,9 @@ export class AgentEngine {
     const built = this.registry.completedCount;
     return {
       active: this.agents.activeCount,
+      teamSize: this.agents.agents.length,
+      agentLimit: this.perf.agentLimit,
+      profiles: this.profiles,
       progress: total === 0 ? 0 : built / total,
       paused: this.paused,
       done: total > 0 && built === total,
@@ -319,6 +500,7 @@ export class AgentEngine {
 
   private shouldRun(): boolean {
     if (this.paused) return false;
+    if (this.duel.active) return true;
     if (this.typing.isActive || this.reveal.isActive) return true;
     if (this.agents.agents.some((agent) => agent.visible || agent.state !== 'idle')) return true;
     if (this.registry.pendingVisibleCount() > 0) return true;
@@ -334,7 +516,7 @@ export class AgentEngine {
     if (!this.paused) this.update(now, dt);
 
     this.overlay?.update(this.agents.agents, this.registry);
-    this.renderer?.draw(this.agents.agents, now);
+    this.renderer?.draw(this.agents.agents, now, this.duel);
     this.emit();
 
     if (!this.paused && this.shouldRun()) {
@@ -366,15 +548,18 @@ export class AgentEngine {
 
   resume(): void {
     if (!this.paused) return;
-    const delta = performance.now() - this.pausedAt;
+    const now = performance.now();
+    const delta = now - this.pausedAt;
     this.paused = false;
+    this.duel.shiftTime(delta);
     for (const agent of this.agents.agents) {
       if (agent.path) agent.path.start += delta;
       if (agent.selectUntil) agent.selectUntil += delta;
       agent.stateSince += delta;
     }
+    this.syncTargets(now);
+    this.typing.shiftTime(delta);
     this.registry.all.forEach((record) => {
-      if (record.typing) record.typing.nextAt += delta;
       if (record.revealing) record.revealStartedAt += delta;
     });
     this.wake();
@@ -382,11 +567,15 @@ export class AgentEngine {
   }
 
   skip(): void {
+    this.duel.stop(performance.now());
     this.paused = false;
+    this.skipped = true;
     this.registry.finishAll();
+    this.scroll?.disconnect();
     this.typing.clear();
     this.reveal.clear();
     this.scheduler.releaseAll();
+    this.nameEntries.clear();
     this.agents.hideAll();
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -396,45 +585,35 @@ export class AgentEngine {
     this.emit(true);
   }
 
-  replay(): void {
+  replay({ fromTop = false } = {}): void {
+    if (this.perf.reducedMotion || !this.scroll) return;
+    if (fromTop) window.scrollTo({ top: 0, behavior: 'instant' });
+    this.skipped = false;
+    this.duel.stop(performance.now());
+    this.scroll?.disconnect();
     this.registry.reset();
     this.typing.clear();
     this.reveal.clear();
-    this.scheduler.releaseAll();
+    this.profiles = createAgentProfiles();
+    this.syncProfiles();
     this.agents.resetAll();
+    this.nameEntries.clear();
     this.paused = false;
+    this.overlay?.hideAll();
 
-    // Sections the visitor has already passed stay fully constructed.
-    // Sections below the viewport wait for their own agents, as on first load.
-    document.querySelectorAll<HTMLElement>('[data-section]').forEach((el) => {
-      const id = el.dataset.section;
-      if (!id) return;
-      const rect = el.getBoundingClientRect();
-      if (rect.top > window.innerHeight) return;
-      this.registry.activate(id);
-      if (rect.bottom < 0) {
-        this.registry.all
-          .filter((record) => record.section === id)
-          .forEach((record) => this.registry.complete(record));
-      }
-    });
-
-    this.scroll?.activateIntersecting();
-    this.registry.activate('global');
-    for (const agent of this.agents.agents) {
-      if (!agent.visible) this.agents.respawn(agent, performance.now());
-    }
-    this.lastNow = performance.now();
+    this.scroll?.observeAll();
     this.wake();
     this.emit(true);
   }
 
   destroy(): void {
+    this.duel.stop(performance.now());
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.running = false;
     this.started = false;
     this.scroll?.disconnect();
+    if (this.scrollRaf) cancelAnimationFrame(this.scrollRaf);
     this.overlay?.destroy();
     this.canvas?.remove();
     window.removeEventListener('resize', this.onResize);

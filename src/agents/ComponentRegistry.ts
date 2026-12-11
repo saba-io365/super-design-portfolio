@@ -1,7 +1,8 @@
+import { tokenize } from '../utils/syntax';
 import { textLinesOf } from '../utils/dom';
-import type { BuildKind, RegisteredComponent } from './types';
+import type { BuildKind, RegisteredComponent, TextEdit } from './types';
 
-const TEXT_KINDS: BuildKind[] = ['text', 'stat', 'nav'];
+const TEXT_KINDS: BuildKind[] = ['text', 'stat', 'nav', 'code', 'control'];
 
 export const isTextKind = (kind: BuildKind): boolean => TEXT_KINDS.includes(kind);
 
@@ -11,6 +12,7 @@ export const isTextKind = (kind: BuildKind): boolean => TEXT_KINDS.includes(kind
  */
 export class ComponentRegistry {
   private items = new Map<string, RegisteredComponent>();
+  private scope: HTMLElement | null = null;
 
   get all(): RegisteredComponent[] {
     return [...this.items.values()];
@@ -31,130 +33,169 @@ export class ComponentRegistry {
   }
 
   scan(root: ParentNode = document): void {
-    root.querySelectorAll<HTMLElement>('[data-build]').forEach((el) => {
-      const id = el.dataset.id;
-      if (!id || this.items.has(id)) return;
-
-      const kind = (el.dataset.build as BuildKind | undefined) ?? 'text';
-      const section = el.closest<HTMLElement>('[data-section]')?.dataset.section ?? 'global';
-      const lines = textLinesOf(el);
-      const priority = Number(el.dataset.priority ?? '1');
-      const totalChars = lines.reduce((sum, line) => sum + line.length, 0);
-
-      const record: RegisteredComponent = {
-        id,
-        el,
-        kind,
-        section,
-        priority: Number.isFinite(priority) ? priority : 1,
-        label: el.dataset.label ?? id,
-        lines,
-        totalChars,
-        visible: false,
-        completed: false,
-        assignedTo: null,
-        typing: null,
-        revealProgress: 0,
-        revealStartedAt: 0,
-        revealDuration: 0,
-        revealing: false,
-      };
-
-      el.classList.add('is-pending');
-      el.style.setProperty('--p', '0');
-      this.items.set(id, record);
-    });
+    root.querySelectorAll<HTMLElement>('[data-build]').forEach((el) => this.register(el));
   }
 
-  /** Reserve the final text height so typing never shifts the layout. */
-  private measure(record: RegisteredComponent): void {
-    const { el } = record;
-    const spans = el.querySelectorAll<HTMLElement>('.tw-line');
-    spans.forEach((span, index) => {
-      span.textContent = record.lines[index] ?? '';
-    });
-    el.style.minHeight = '';
-    const height = el.offsetHeight;
-    if (height > 0 && el.offsetWidth > 0) {
-      el.style.minHeight = `${height}px`;
+  register(el: HTMLElement): RegisteredComponent | null {
+    const id = el.dataset.id;
+    if (!id || this.items.has(id)) return null;
+
+    const kind = (el.dataset.build as BuildKind | undefined) ?? 'text';
+    const section = el.closest<HTMLElement>('[data-section]')?.dataset.section ?? 'global';
+    const lines = textLinesOf(el);
+    const priority = Number(el.dataset.priority ?? '1');
+    const totalChars = lines.reduce((sum, line) => sum + line.length, 0);
+
+    const record: RegisteredComponent = {
+      id,
+      el,
+      kind,
+      section,
+      priority: Number.isFinite(priority) ? priority : 1,
+      label: el.dataset.label ?? id,
+      lines,
+      spans: Array.from(el.querySelectorAll<HTMLElement>('.tw-line')).filter((span) => span.closest('[data-build]') === el),
+      tokens: kind === 'code' ? lines.map(tokenize) : null,
+      caret: null,
+      totalChars,
+      typedChars: 0,
+      visible: false,
+      completed: false,
+      assignedTo: null,
+      typing: null,
+      edit: null,
+      revealProgress: 0,
+      revealStartedAt: 0,
+      revealDuration: 0,
+      revealing: false,
+    };
+
+    el.classList.add('is-pending');
+    el.style.setProperty('--p', '0');
+    this.items.set(id, record);
+    if (isTextKind(kind)) this.renderText(record, 0);
+    return record;
+  }
+
+  unregister(el: HTMLElement): RegisteredComponent | null {
+    const id = el.dataset.id;
+    const record = id ? this.items.get(id) : undefined;
+    if (!record || record.el !== el) return null;
+    this.items.delete(record.id);
+    return record;
+  }
+
+  setScope(scope: HTMLElement | null): void {
+    this.scope = scope;
+  }
+
+  inScope(el: HTMLElement): boolean {
+    return !this.scope || this.scope.contains(el);
+  }
+
+  renderText(record: RegisteredComponent, count: number, showCaret = false): void {
+    record.caret?.remove();
+    record.typedChars = count;
+    if (record.kind === 'control') {
+      record.el.style.setProperty('--p', String(count / Math.max(1, record.totalChars)));
     }
-    spans.forEach((span) => {
-      span.textContent = '';
+    let remaining = count;
+    let caretHost = record.spans[0];
+    record.spans.forEach((span, index) => {
+      const line = record.lines[index] ?? '';
+      const take = Math.min(line.length, remaining);
+      if (span.dataset.charCount !== String(take)) {
+        span.dataset.charCount = String(take);
+        if (record.tokens) {
+          span.replaceChildren();
+          let left = take;
+          for (const token of record.tokens[index] ?? []) {
+            if (left <= 0) break;
+            const text = token.text.slice(0, left);
+            if (token.kind) {
+              const element = document.createElement('span');
+              element.className = `syntax-${token.kind}`;
+              element.textContent = text;
+              span.append(element);
+            } else {
+              span.append(text);
+            }
+            left -= text.length;
+          }
+        } else {
+          span.textContent = line.slice(0, take);
+        }
+      }
+      if (take > 0) caretHost = span;
+      remaining -= take;
     });
-  }
-
-  measureAll(): void {
-    this.items.forEach((record) => {
-      if (isTextKind(record.kind) && !record.completed && record.visible) this.measure(record);
-    });
-  }
-
-  activateComponent(id: string): number {
-    let changed = 0;
-    const record = this.items.get(id);
-    if (record && !record.visible) {
-      record.visible = true;
-      record.el.classList.add('is-visible');
-      if (isTextKind(record.kind)) this.measure(record);
-      changed += 1;
+    if (showCaret && caretHost) {
+      caretHost.append(this.caretFor(record));
     }
-    this.items.forEach((item) => {
-      if (item.section === 'global' && !item.visible) {
-        item.visible = true;
-        if (isTextKind(item.kind)) this.measure(item);
-        changed += 1;
-      }
-    });
-    return changed;
   }
 
-  activate(section: string): number {
-    let changed = 0;
-    this.items.forEach((record) => {
-      if (record.section === section && !record.visible) {
-        record.visible = true;
-        record.el.classList.add('is-visible');
-        if (isTextKind(record.kind)) this.measure(record);
-        changed += 1;
+  renderEdit(record: RegisteredComponent, edit: TextEdit): void {
+    const span = record.spans[0];
+    const line = record.lines[0];
+    if (!span || !line) return;
+    const { step, letters } = edit;
+    const restored = Math.max(0, step - letters.length);
+    const hidden = letters.slice(restored, Math.min(step, letters.length));
+    const caretAt = step <= letters.length ? letters[Math.min(step, letters.length - 1)]!
+      : letters[restored - 1]! + 1;
+    const caret = this.caretFor(record);
+    delete span.dataset.charCount;
+    span.replaceChildren();
+    for (let index = 0; index < line.length; index++) {
+      if (index === caretAt) span.append(caret);
+      const letter = line[index]!;
+      if (hidden.includes(index)) {
+        const gap = document.createElement('span');
+        gap.style.visibility = 'hidden';
+        gap.textContent = letter;
+        span.append(gap);
+      } else {
+        span.append(letter);
       }
-      if (record.section === 'global' && !record.visible) {
-        record.visible = true;
-        if (isTextKind(record.kind)) this.measure(record);
-        changed += 1;
-      }
-    });
-    return changed;
+    }
+    if (caretAt === line.length) span.append(caret);
   }
 
-  /** Highest priority pending component in an active section. */
-  nextTask(): RegisteredComponent | null {
+  private caretFor(record: RegisteredComponent): HTMLElement {
+    if (!record.caret) {
+      record.caret = document.createElement('span');
+      record.caret.className = 'tw-caret';
+      record.caret.setAttribute('aria-hidden', 'true');
+    }
+    return record.caret;
+  }
+
+  setVisible(record: RegisteredComponent, visible: boolean): void {
+    record.visible = visible;
+    record.el.classList.toggle('is-visible', visible);
+  }
+
+  /** Prefer work that matches an agent’s role within the priority queue. */
+  nextTask(agentId?: string, canEnterFromEdge = true): RegisteredComponent | null {
     let best: RegisteredComponent | null = null;
+    let score = -Infinity;
     for (const record of this.items.values()) {
       if (!record.visible || record.completed || record.assignedTo) continue;
-      if (!record.el.isConnected) continue;
-      if (!best || record.priority > best.priority) best = record;
+      if (record.el.dataset.enterFromEdge && !canEnterFromEdge) continue;
+      if (!record.el.isConnected || !this.inScope(record.el)) continue;
+      const priority = record.priority + (agentId && record.el.dataset.role === agentId ? 3 : 0);
+      if (priority > score) {
+        best = record;
+        score = priority;
+      }
     }
     return best;
-  }
-
-  hasPending(): boolean {
-    for (const record of this.items.values()) {
-      if (!record.completed) return true;
-    }
-    return false;
-  }
-
-  hasPendingVisible(): boolean {
-    for (const record of this.items.values()) {
-      if (!record.completed && record.visible && !record.assignedTo) return true;
-    }
-    return false;
   }
 
   pendingVisibleCount(): number {
     let count = 0;
     for (const record of this.items.values()) {
-      if (!record.completed && record.visible) count += 1;
+      if (!record.completed && record.visible && this.inScope(record.el)) count += 1;
     }
     return count;
   }
@@ -171,42 +212,33 @@ export class ComponentRegistry {
     record.el.classList.remove('is-pending', 'is-typing', 'is-revealing');
     record.el.classList.add('is-built');
     record.el.style.setProperty('--p', '1');
-    record.el.style.minHeight = '';
-    if (isTextKind(record.kind)) {
-      const spans = record.el.querySelectorAll<HTMLElement>('.tw-line');
-      spans.forEach((span, index) => {
-        span.textContent = record.lines[index] ?? '';
-      });
-      record.el.querySelector('.tw-caret')?.remove();
-    }
+    if (isTextKind(record.kind)) this.renderText(record, record.totalChars);
     record.typing = null;
+    record.edit = null;
     record.revealing = false;
     record.revealProgress = 1;
     record.completed = true;
     record.assignedTo = null;
-    record.el.removeAttribute('data-build');
   }
 
   reset(): void {
-    this.items.forEach((record) => {
-      record.completed = false;
-      record.visible = false;
-      record.assignedTo = null;
-      record.typing = null;
-      record.revealing = false;
-      record.revealProgress = 0;
-      record.revealStartedAt = 0;
-      record.el.classList.remove('is-built', 'is-visible', 'is-typing', 'is-revealing');
-      record.el.classList.add('is-pending');
-      record.el.style.setProperty('--p', '0');
-      record.el.setAttribute('data-build', record.kind);
-      if (isTextKind(record.kind)) {
-        record.el.querySelectorAll<HTMLElement>('.tw-line').forEach((span) => {
-          span.textContent = '';
-        });
-        record.el.style.minHeight = '';
-        record.el.querySelector('.tw-caret')?.remove();
-      }
-    });
+    this.items.forEach((record) => this.resetRecord(record));
+  }
+
+  resetRecord(record: RegisteredComponent, visible = false, edit: TextEdit | null = null): void {
+    record.completed = false;
+    record.visible = visible;
+    record.assignedTo = null;
+    record.typing = null;
+    record.edit = edit;
+    record.revealing = false;
+    record.revealProgress = 0;
+    record.revealStartedAt = 0;
+    record.revealDuration = 0;
+    record.el.classList.remove('is-built', 'is-visible', 'is-typing', 'is-revealing');
+    record.el.classList.add('is-pending');
+    if (record.visible) record.el.classList.add('is-visible');
+    record.el.style.setProperty('--p', '0');
+    if (isTextKind(record.kind) && !edit) this.renderText(record, 0);
   }
 }

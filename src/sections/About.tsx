@@ -1,69 +1,31 @@
-import { BuiltText } from '../components/Build';
-
-const facts = [
-  { term: 'Education', detail: 'B.E. Computer Science and Engineering', id: 'about-founded' },
-  { term: 'College', detail: 'Dhaanish Ahmed College of Engineering', id: 'about-team' },
-  { term: 'Interests', detail: 'AI, software and interactive websites', id: 'about-model' },
-];
+import { Asterisk, GitPullRequest, ScanLine } from 'lucide-react';
+import { BuiltIcon, BuiltText, TypeWords } from '../components/Build';
 
 export function About() {
   return (
-    <section id="about" className="section about" data-section="about">
-      <div className="shell about-grid">
-        <div className="about-head">
-          <BuiltText
-            id="about-eyebrow"
-            as="div"
-            lines={['03 / About']}
-            className="eyebrow"
-            priority={10}
-            label="about / eyebrow"
-          />
-          <BuiltText
-            id="about-title"
-            as="h2"
-            lines={['A little', 'about me.']}
-            className="display display--sm"
-            priority={10}
-            label="about / headline"
-          />
-        </div>
-
-        <div className="about-body">
-          <BuiltText
-            id="about-copy"
-            as="p"
-            lines={[
-              'I am a computer science student from Tamil Nadu.',
-              'I enjoy experimenting with AI models and building interactive software.',
-            ]}
-            className="body-copy body-copy--lg"
-            priority={9}
-            label="about / copy"
-          />
-
-          <dl className="about-facts">
-            {facts.map((fact) => (
-              <div className="about-fact" key={fact.id}>
-                <BuiltText
-                  id={`${fact.id}-term`}
-                  as="dt"
-                  lines={[fact.term]}
-                  className="fact-term"
-                  priority={4}
-                  label={`${fact.id} / term`}
-                />
-                <BuiltText
-                  id={`${fact.id}-detail`}
-                  as="dd"
-                  lines={[fact.detail]}
-                  className="fact-detail"
-                  priority={4}
-                  label={`${fact.id} / detail`}
-                />
-              </div>
-            ))}
-          </dl>
+    <section id="about" data-section="about" className="about-section">
+      <div className="shell">
+        <div className="section-index mono"><TypeWords>03 / ABOUT</TypeWords><BuiltIcon><ScanLine size={18} /></BuiltIcon></div>
+        <div className="about-layout">
+          <div className="about-left">
+            <BuiltText as="h2" id="about-title" lines={['About me.']} priority={12} />
+            <div className="portrait-placeholder" aria-hidden="true"><BuiltIcon className="portrait-corners"><i /><i /><i /><i /></BuiltIcon></div>
+          </div>
+          <div className="about-right">
+            <BuiltText id="about-intro" className="about-lead" priority={10}
+              lines={['I’m Sabareesh, a software developer and B.E. Computer Science and Engineering student.']} />
+            <BuiltText id="about-body" className="about-body"
+              lines={['I like finding out how things work by building them. That takes me from small C programs and Linux tooling to interfaces you can interact with and graphics you can push around. I’m also exploring local AI and what I can run on my own hardware.']} />
+            <div className="about-diff mono" data-build="graphic" data-id="about-notes" data-label="current interests">
+              <span><BuiltIcon><GitPullRequest size={15} /></BuiltIcon> <TypeWords>Current interests</TypeWords></span>
+              <ul className="graphic-reveal">
+                <BuiltText as="li" id="about-local" lines={['+ Local models and inference']} />
+                <BuiltText as="li" id="about-graphics" lines={['+ Graphics and interaction in the browser']} />
+                <BuiltText as="li" id="about-linux" lines={['+ Linux and development tooling']} />
+              </ul>
+            </div>
+          </div>
+          <BuiltIcon className="about-mark"><Asterisk strokeWidth={1} /></BuiltIcon>
         </div>
       </div>
     </section>

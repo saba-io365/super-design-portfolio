@@ -3,29 +3,14 @@ import type { RegisteredComponent } from './types';
 
 /**
  * Assigns unclaimed visible components to agents. One agent -> one task,
- * one component -> one agent. Higher priority work goes first; ties are
- * broken randomly so agents do not form a mechanical queue.
+ * one component -> one agent. The registry orders work by priority.
  */
 export class TaskScheduler {
   constructor(private registry: ComponentRegistry) {}
 
-  claim(agentId: string): RegisteredComponent | null {
-    const candidates = this.registry.all.filter(
-      (item) => item.visible && !item.completed && !item.assignedTo && item.el.isConnected,
-    );
-    if (candidates.length === 0) return null;
-
-    candidates.sort((a, b) => {
-      const ra = a.el.getBoundingClientRect();
-      const rb = b.el.getBoundingClientRect();
-      if (Math.abs(ra.top - rb.top) > 12) return ra.top - rb.top;
-      return ra.left - rb.left;
-    });
-
-    const record = candidates[0];
-    if (!record) return null;
-
-    record.assignedTo = agentId;
+  claim(agentId: string, canEnterFromEdge: boolean): RegisteredComponent | null {
+    const record = this.registry.nextTask(agentId, canEnterFromEdge);
+    if (record) record.assignedTo = agentId;
     return record;
   }
 

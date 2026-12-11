@@ -1,7 +1,10 @@
+import type { CodeToken } from '../utils/syntax';
 import type { AgentProfile } from '../config/agents';
 
 export type BuildKind =
   | 'text'
+  | 'code'
+  | 'control'
   | 'stat'
   | 'nav'
   | 'image'
@@ -17,6 +20,7 @@ export type AgentState =
   | 'approach'
   | 'select'
   | 'construct'
+  | 'duel'
   | 'complete'
   | 'exit';
 
@@ -32,9 +36,13 @@ export interface Rect {
   height: number;
 }
 
-export interface TypingState {
-  char: number;
-  nextAt: number;
+export type TypingState =
+  | { kind: 'type'; char: number; startedAt: number; endAt: number }
+  | { kind: 'edit'; nextAt: number };
+
+export interface TextEdit {
+  letters: number[];
+  step: number;
 }
 
 export interface RegisteredComponent {
@@ -45,11 +53,16 @@ export interface RegisteredComponent {
   priority: number;
   label: string;
   lines: string[];
+  spans: HTMLElement[];
+  tokens: CodeToken[][] | null;
+  caret: HTMLElement | null;
   totalChars: number;
+  typedChars: number;
   visible: boolean;
   completed: boolean;
   assignedTo: string | null;
   typing: TypingState | null;
+  edit: TextEdit | null;
   revealProgress: number;
   revealStartedAt: number;
   revealDuration: number;
@@ -87,6 +100,9 @@ export interface Agent {
 
 export interface EngineSnapshot {
   active: number;
+  teamSize: number;
+  agentLimit: number | null;
+  profiles: readonly AgentProfile[];
   progress: number;
   paused: boolean;
   done: boolean;

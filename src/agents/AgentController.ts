@@ -19,12 +19,12 @@ export class AgentController {
   agents: Agent[] = [];
 
   setProfiles(profiles: readonly AgentProfile[]): void {
-    const keep = new Set(profiles.map((p) => p.id));
-    this.agents = this.agents.filter((agent) => keep.has(agent.profile.id));
-    const existing = new Set(this.agents.map((agent) => agent.profile.id));
-    profiles.forEach((profile, index) => {
-      if (existing.has(profile.id)) return;
-      this.agents.push(CursorPhysics.createAgent(profile, index));
+    const existing = new Map(this.agents.map((agent) => [agent.profile.id, agent]));
+    this.agents = profiles.map((profile, index) => {
+      const agent = existing.get(profile.id);
+      if (!agent) return CursorPhysics.createAgent(profile, index);
+      agent.profile = profile;
+      return agent;
     });
   }
 
@@ -60,8 +60,9 @@ export class AgentController {
     return this.agents.filter((agent) => agent.visible).length;
   }
 
-  respawn(agent: Agent, now: number): void {
-    agent.pos = CursorPhysics.spawnPoint(window.innerWidth, window.innerHeight);
+  respawn(agent: Agent, now: number, bearing?: number): void {
+    agent.pos = bearing === undefined ? CursorPhysics.spawnPoint(window.innerWidth, window.innerHeight)
+      : CursorPhysics.spawnAtBearing(window.innerWidth, window.innerHeight, bearing);
     agent.visible = true;
     agent.state = 'idle';
     agent.stateSince = now;
@@ -86,13 +87,14 @@ export class AgentController {
     agent.path.start = now;
   }
 
-  sendExit(agent: Agent, now: number): void {
+  sendExit(agent: Agent, now: number, bearing?: number): void {
     agent.state = 'exit';
     agent.stateSince = now;
     agent.taskId = null;
     agent.path = CursorPhysics.buildPath(
       agent.pos,
-      CursorPhysics.offscreenEdge(window.innerWidth, window.innerHeight),
+      bearing === undefined ? CursorPhysics.offscreenEdge(window.innerWidth, window.innerHeight)
+        : CursorPhysics.spawnAtBearing(window.innerWidth, window.innerHeight, bearing),
       random(AGENT_TIMING.exitMin, AGENT_TIMING.exitMax),
     );
     agent.path.start = now;

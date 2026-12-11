@@ -1,0 +1,227 @@
+/* Full-screen workspace entry. The portfolio stays mounted beneath the dialog. */
+body:has(.workspace-intro[open]) { overflow: hidden; }
+
+.workspace-intro {
+  --intro-name-ink: var(--volt);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: #fff;
+}
+
+.workspace-intro::backdrop { background: transparent; }
+
+.intro-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #000;
+}
+
+.intro-surface {
+  --ink: #000;
+  --paper: #fff;
+  --muted: #dedede;
+  --volt: #fff;
+  --line: #ffffff4c;
+  --line-soft: #ffffff23;
+  position: relative;
+  --intro-inset: clamp(12px, 3vw, 54px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--intro-inset);
+  display: grid;
+  color: var(--paper);
+}
+
+.intro-shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: min(100%, 1510px);
+  min-width: 0;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  background: transparent;
+}
+
+.intro-rail, .intro-name-meta, .intro-byline, .intro-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.intro-rail, .intro-actions {
+  padding-inline: clamp(10px, 2.3vw, 34px);
+  color: var(--muted);
+}
+
+.intro-rail {
+  min-height: 45px;
+  border-bottom: 1px solid var(--line);
+  background: #000b;
+}
+
+.intro-skip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  gap: 7px;
+  color: var(--paper);
+}
+
+.intro-skip:hover { text-decoration: underline; }
+
+.intro-rail-controls {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 22px);
+}
+
+.intro-body {
+  display: grid;
+  align-content: center;
+  gap: clamp(13px, 2.3vh, 32px);
+  min-width: 0;
+  padding: clamp(12px, 2.3vw, 34px);
+}
+
+.intro-lockup {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.intro-name-meta, .intro-byline {
+  border-bottom: 1px solid var(--line);
+  min-height: 31px;
+  letter-spacing: .045em;
+  color: var(--muted);
+  text-shadow: 0 1px 4px #000, 0 1px 8px #000;
+}
+
+.intro-name-meta { min-height: 32px; }
+.intro-name-meta svg, .intro-cross { color: var(--paper); }
+
+.intro-name {
+  color: var(--intro-name-ink);
+  font-weight: 700;
+  font-size: 13.5vw;
+  font-size: 15.2cqi;
+  line-height: .91;
+  letter-spacing: -.071em;
+  padding-block: .1em .12em;
+}
+
+.intro-name .build-line { white-space: pre; overflow-wrap: normal; }
+
+.intro-name .is-typing .tw-line {
+  animation: intro-imprint 1900ms cubic-bezier(.22, .78, .27, 1) both;
+}
+
+@keyframes intro-imprint {
+  from { font-weight: 475; }
+  to { font-weight: 700; }
+}
+
+.intro-cross { font-size: 17px; }
+
+.intro-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.intro-pane {
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: #000d;
+}
+
+.intro-pane-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding-inline: 10px;
+  border-bottom: 1px solid var(--line);
+  background: #0c0c0c;
+}
+
+.intro-pane .code-sheet { padding-block: 9px; font-size: clamp(10px, 1.15vw, 13px); }
+.intro-pane .syntax-keyword { color: #43eaff; }
+.intro-pane .syntax-bracket { color: #fff; }
+.intro-pane .syntax-string { color: #a7ff59; }
+.intro-pane .syntax-number { color: #ffe343; }
+.intro-transcript { margin: 9px 10px; font: inherit; font-family: var(--mono); font-size: clamp(10px, 1.15vw, 13px); color: var(--muted); }
+.intro-transcript .build-line:nth-child(odd) { color: var(--paper); }
+
+.intro-actions {
+  justify-content: flex-end;
+  min-height: 66px;
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+  background: #000b;
+}
+
+.intro-enter {
+  --action-fill: var(--paper);
+  --action-border: var(--paper);
+  display: grid;
+  grid-template-columns: 33px minmax(0, 1fr) 46px;
+  align-items: center;
+  width: min(100%, 355px);
+  min-height: 48px;
+  border: 1px solid transparent;
+  color: #101010;
+  font-size: clamp(10px, 1.4vw, 14px);
+  font-weight: 600;
+  text-align: start;
+}
+
+.intro-enter::before {
+  content: '▶';
+  justify-self: center;
+  color: color-mix(in srgb, currentColor var(--action-reveal), transparent);
+}
+
+.intro-enter:hover { --action-fill: #cecec6; --action-border: #cecec6; }
+.intro-enter .action-icon {
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  margin: 3px;
+  background: #111;
+  color: #fff;
+}
+
+.footer-inner .footer-replay {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  color: var(--paper);
+}
+
+.footer-inner .footer-replay:hover { color: var(--volt); }
+
+@media (max-width: 620px) {
+  .intro-desk { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .intro-actions { min-height: 57px; }
+  .intro-enter { width: 100%; grid-template-columns: 24px minmax(0, 1fr) 36px; }
+  .intro-enter svg { width: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-name .is-typing .tw-line { animation: none; }
+}

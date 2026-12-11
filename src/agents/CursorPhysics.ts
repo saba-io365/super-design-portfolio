@@ -67,6 +67,13 @@ export class CursorPhysics {
     };
   }
 
+  static spawnAtBearing(width: number, height: number, bearing: number): Vec {
+    const x = Math.cos(bearing);
+    const y = Math.sin(bearing);
+    const scale = Math.max(Math.abs(x), Math.abs(y));
+    return { x: width / 2 + x / scale * (width / 2 + 35), y: height / 2 + y / scale * (height / 2 + 35) };
+  }
+
   static createAgent(profile: AgentProfile, index: number): Agent {
     const point = this.spawnPoint(window.innerWidth, window.innerHeight);
     return {

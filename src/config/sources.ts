@@ -1,0 +1,55 @@
+import { projects } from './site';
+
+export const sourceFiles = [
+  {
+    id: 'developer',
+    name: 'developer.ts',
+    language: 'TypeScript',
+    marker: 'TS',
+    firstLine: 1,
+    href: null,
+    lines: [
+      'export const developer = {',
+      '  name: "Sabareesh M",',
+      '  degree: "B.E. Computer Science & Engineering",',
+      '  work: ["software", "interactive web"],',
+      '  exploring: ["local AI", "GPU visuals"],',
+      '  tools: ["Linux", "Git"],',
+      '} as const;',
+    ],
+  },
+  {
+    id: 'splat',
+    name: 'splat.glsl',
+    language: 'GLSL excerpt',
+    marker: 'GL',
+    firstLine: 974,
+    href: `${projects.flowstate.repo}/blob/${projects.flowstate.revision}/lively-fluid-touch.js#L974-L980`,
+    lines: [
+      '    void main () {',
+      '        vec2 p = vUv - point.xy;',
+      '        p.x *= aspectRatio;',
+      '        vec3 splat = exp(-dot(p, p) / radius) * color;',
+      '        vec3 base = texture2D(uTarget, vUv).xyz;',
+      '        gl_FragColor = vec4(base + splat, 1.0);',
+      '    }',
+    ],
+  },
+  {
+    id: 'grade',
+    name: 'STDGRADE.c',
+    language: 'C excerpt',
+    marker: 'C',
+    firstLine: 20,
+    href: `${projects.c.repo}/blob/${projects.c.revision}/STDGRADE.c#L20-L28`,
+    lines: [
+      'total=m1+m2+m3+m4+m5;',
+      'average=total/5.0f;',
+      'printf("\\n---- STUDENT REPORT ----\\n");',
+      'printf("Student Name : %s\\n",name);',
+      'printf("Mark 1       : %d\\n",m1);',
+      'printf("Mark 2       : %d\\n",m2);',
+      'printf("Mark 3       : %d\\n",m3);',
+    ],
+  },
+] as const;
