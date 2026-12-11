@@ -102,6 +102,7 @@ export interface EngineSnapshot {
   active: number;
   teamSize: number;
   agentLimit: number | null;
+  cursorSpeed: number;
   profiles: readonly AgentProfile[];
   progress: number;
   paused: boolean;

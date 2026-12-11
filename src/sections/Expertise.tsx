@@ -48,7 +48,9 @@ export function Expertise() {
                 <ul className="stack-marks mono">
                   {marks.map(([mark, name]) => (
                     <li key={mark}>
-                      <BuiltIcon id={`mark-${mark}`}><img src={`${import.meta.env.BASE_URL}marks/${mark}.svg`} alt="" width={23} height={23} loading="lazy" decoding="async" /></BuiltIcon>
+                      <BuiltIcon id={`mark-${mark}`} priority={9}>
+                        <img src={`${import.meta.env.BASE_URL}marks/${mark}.svg`} alt="" width={23} height={23} decoding="async" />
+                      </BuiltIcon>
                       <TypeWords>{name}</TypeWords>
                     </li>
                   ))}

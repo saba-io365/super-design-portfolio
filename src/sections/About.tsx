@@ -9,7 +9,12 @@ export function About() {
         <div className="about-layout">
           <div className="about-left">
             <BuiltText as="h2" id="about-title" lines={['About me.']} priority={12} />
-            <div className="portrait-placeholder" aria-hidden="true"><BuiltIcon className="portrait-corners"><i /><i /><i /><i /></BuiltIcon></div>
+            <div className="about-portrait" data-build="image" data-id="about-portrait" data-role="designer" data-label="About illustration">
+              <img className="reveal-surface" src={`${import.meta.env.BASE_URL}brand/about-illustration.webp`}
+                alt="Illustration of a sword-bearing figure overlooking the sea at sunset" width={768} height={768}
+                loading="lazy" decoding="async" />
+              <BuiltIcon className="portrait-corners"><i /><i /><i /><i /></BuiltIcon>
+            </div>
           </div>
           <div className="about-right">
             <BuiltText id="about-intro" className="about-lead" priority={10}

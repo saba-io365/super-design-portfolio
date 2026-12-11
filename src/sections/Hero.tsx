@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUpRight, Braces, Github } from 'lucide-react';
 import type { AgentEngine } from '../agents/AgentEngine';
 import { AgentToolbar } from '../components/AgentToolbar';
 import { AgentName } from '../components/AgentName';
+import { BrandMark } from '../components/BrandMark';
 import { BuildAction, BuiltIcon, BuiltText, TypeWords } from '../components/Build';
 import { CodeEditor } from '../components/CodeEditor';
 import { Terminal } from '../components/Terminal';
@@ -15,7 +16,7 @@ export function Hero({ engine, animateName }: { engine: AgentEngine | null; anim
           <BuiltIcon className="hero-corner hero-corner--start"><i /></BuiltIcon>
           <BuiltIcon className="hero-corner hero-corner--end"><i /></BuiltIcon>
           <div className="hero-index mono">
-            <span className="hero-index-label"><BuiltIcon><i /></BuiltIcon> <TypeWords>DEVELOPER WORKSPACE</TypeWords></span>
+            <span className="hero-index-label"><BrandMark id="hero-logo" priority={16} /> <TypeWords>DEVELOPER WORKSPACE</TypeWords></span>
             <TypeWords className="hero-path">~/saba-io</TypeWords>
             <BuiltIcon><Braces size={18} /></BuiltIcon>
           </div>

@@ -72,6 +72,10 @@ body:has(.workspace-intro[open]) { overflow: hidden; }
   background: #000b;
 }
 
+.intro-brand { display: flex; align-items: center; gap: clamp(5px, 1.4vw, 14px); }
+.intro-brand .brand-mark { --mark-width: clamp(30px, 6vw, 50px); }
+.intro-brand .build-line { white-space: pre; }
+
 .intro-skip {
   display: inline-flex;
   flex: none;

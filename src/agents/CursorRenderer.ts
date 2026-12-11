@@ -75,11 +75,19 @@ export class CursorRenderer {
     this.introPointers = enabled;
   }
 
-  draw(agents: readonly Agent[], now: number, duel?: CursorDuel): void {
+  draw(agents: readonly Agent[], now: number, duel?: CursorDuel,
+    contentTop = 0, navbarAgent?: (agent: Agent) => boolean): void {
     const ctx = this.ctx;
     if (!ctx) return;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
+
+    if (contentTop > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, contentTop, this.width, Math.max(0, this.height - contentTop));
+      ctx.clip();
+    }
 
     if (duel?.active) {
       ctx.save();
@@ -100,9 +108,18 @@ export class CursorRenderer {
     }
 
     for (const agent of agents) {
-      if (!agent.visible) continue;
+      if (!agent.visible || (contentTop > 0 && navbarAgent?.(agent))) continue;
       this.drawRipple(ctx, agent, now);
       this.drawPointer(ctx, agent, now);
+    }
+
+    if (contentTop > 0) {
+      ctx.restore();
+      for (const agent of agents) {
+        if (!agent.visible || !navbarAgent?.(agent)) continue;
+        this.drawRipple(ctx, agent, now);
+        this.drawPointer(ctx, agent, now);
+      }
     }
   }
 

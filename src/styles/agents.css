@@ -35,10 +35,13 @@
 .fight-menu[open] .fight-menu-chevron svg { transform: rotate(180deg); }
 
 .fight-controls {
+  display: grid;
+}
+
+.fight-menu > .fight-controls {
   position: absolute;
   inset: 100% 0 auto auto;
   z-index: 2;
-  display: grid;
   width: 166px;
   background: #0c0c0c;
   border: 1px solid var(--line);
@@ -67,16 +70,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 960px) {
-  .fight-menu--compact :is(.fight-menu-label, .fight-menu-chevron) { display: none; }
-}
-
 .selection-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 90;
 }
+
+.selection-region { position: absolute; inset: 0; }
 
 .selection-box {
   position: absolute;

@@ -63,7 +63,7 @@ export function BuiltIcon({ id, children, className, priority = 6 }: { id?: stri
   const ref = useBuildTarget();
   return (
     <span ref={ref} className={cx('build-icon', className)} data-build="icon" data-id={id ?? generatedId} data-priority={priority} data-role="designer" aria-hidden="true">
-      {children}
+      <span className="icon-reveal">{children}</span>
     </span>
   );
 }

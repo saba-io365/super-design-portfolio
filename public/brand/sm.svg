@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="80" viewBox="0 0 130 80" stroke-width="7" stroke-linejoin="round" fill="none">
+  <defs>
+    <linearGradient id="spectrum" gradientUnits="userSpaceOnUse" x1="10" x2="118" y1="40" y2="40">
+      <stop offset="0" stop-color="#ff394f"/>
+      <stop offset=".24" stop-color="#ffdd37"/>
+      <stop offset=".49" stop-color="#72fa55"/>
+      <stop offset=".73" stop-color="#32f3eb"/>
+      <stop offset="1" stop-color="#458aff"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#spectrum)">
+    <path d="M54 14H23L10 27L23 40H43L55 53L42 66H10"/>
+    <path d="M66 66V14L92 43L118 14V66"/>
+  </g>
+</svg>

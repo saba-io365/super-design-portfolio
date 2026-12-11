@@ -12,6 +12,7 @@ export const isTextKind = (kind: BuildKind): boolean => TEXT_KINDS.includes(kind
  */
 export class ComponentRegistry {
   private items = new Map<string, RegisteredComponent>();
+  private covered = new Set<RegisteredComponent>();
   private scope: HTMLElement | null = null;
 
   get all(): RegisteredComponent[] {
@@ -20,6 +21,10 @@ export class ComponentRegistry {
 
   get size(): number {
     return this.items.size;
+  }
+
+  get coveredTasks(): ReadonlySet<RegisteredComponent> {
+    return this.covered;
   }
 
   get completedCount(): number {
@@ -82,6 +87,7 @@ export class ComponentRegistry {
     const record = id ? this.items.get(id) : undefined;
     if (!record || record.el !== el) return null;
     this.items.delete(record.id);
+    this.covered.delete(record);
     return record;
   }
 
@@ -173,6 +179,12 @@ export class ComponentRegistry {
   setVisible(record: RegisteredComponent, visible: boolean): void {
     record.visible = visible;
     record.el.classList.toggle('is-visible', visible);
+    if (!visible) this.covered.delete(record);
+  }
+
+  setCovered(record: RegisteredComponent, covered: boolean): void {
+    if (covered) this.covered.add(record);
+    else this.covered.delete(record);
   }
 
   /** Prefer work that matches an agent’s role within the priority queue. */
@@ -180,7 +192,7 @@ export class ComponentRegistry {
     let best: RegisteredComponent | null = null;
     let score = -Infinity;
     for (const record of this.items.values()) {
-      if (!record.visible || record.completed || record.assignedTo) continue;
+      if (!record.visible || record.completed || record.assignedTo || this.covered.has(record)) continue;
       if (record.el.dataset.enterFromEdge && !canEnterFromEdge) continue;
       if (!record.el.isConnected || !this.inScope(record.el)) continue;
       const priority = record.priority + (agentId && record.el.dataset.role === agentId ? 3 : 0);
@@ -195,7 +207,7 @@ export class ComponentRegistry {
   pendingVisibleCount(): number {
     let count = 0;
     for (const record of this.items.values()) {
-      if (!record.completed && record.visible && this.inScope(record.el)) count += 1;
+      if (!record.completed && record.visible && !this.covered.has(record) && this.inScope(record.el)) count += 1;
     }
     return count;
   }
@@ -209,6 +221,7 @@ export class ComponentRegistry {
 
   complete(record: RegisteredComponent): void {
     if (record.completed) return;
+    this.covered.delete(record);
     record.el.classList.remove('is-pending', 'is-typing', 'is-revealing');
     record.el.classList.add('is-built');
     record.el.style.setProperty('--p', '1');
@@ -226,6 +239,7 @@ export class ComponentRegistry {
   }
 
   resetRecord(record: RegisteredComponent, visible = false, edit: TextEdit | null = null): void {
+    this.covered.delete(record);
     record.completed = false;
     record.visible = visible;
     record.assignedTo = null;

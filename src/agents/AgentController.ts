@@ -17,6 +17,19 @@ interface MotionResult {
  */
 export class AgentController {
   agents: Agent[] = [];
+  private speed = 1;
+
+  setSpeed(speed: number, now: number): void {
+    if (speed === this.speed) return;
+    const scale = this.speed / speed;
+    for (const { path } of this.agents) {
+      if (!path) continue;
+      // Keep the current position on the curve while changing its remaining travel time.
+      path.start = now - (now - path.start) * scale;
+      path.duration *= scale;
+    }
+    this.speed = speed;
+  }
 
   setProfiles(profiles: readonly AgentProfile[]): void {
     const existing = new Map(this.agents.map((agent) => [agent.profile.id, agent]));
@@ -74,8 +87,7 @@ export class AgentController {
   sendTo(agent: Agent, target: Vec, now: number): void {
     agent.visible = true;
     agent.target = target;
-    agent.path = CursorPhysics.buildPath(agent.pos, target);
-    agent.path.start = now;
+    agent.path = this.pathTo(agent, target, now);
     agent.state = 'approach';
     agent.stateSince = now;
     agent.ripple = null;
@@ -83,21 +95,27 @@ export class AgentController {
 
   retarget(agent: Agent, target: Vec, now: number): void {
     agent.target = target;
-    agent.path = CursorPhysics.buildPath(agent.pos, target, random(420, 800));
-    agent.path.start = now;
+    agent.path = this.pathTo(agent, target, now, random(420, 800));
   }
 
   sendExit(agent: Agent, now: number, bearing?: number): void {
     agent.state = 'exit';
     agent.stateSince = now;
     agent.taskId = null;
-    agent.path = CursorPhysics.buildPath(
-      agent.pos,
+    agent.path = this.pathTo(
+      agent,
       bearing === undefined ? CursorPhysics.offscreenEdge(window.innerWidth, window.innerHeight)
         : CursorPhysics.spawnAtBearing(window.innerWidth, window.innerHeight, bearing),
+      now,
       random(AGENT_TIMING.exitMin, AGENT_TIMING.exitMax),
     );
-    agent.path.start = now;
+  }
+
+  private pathTo(agent: Agent, target: Vec, now: number, duration?: number) {
+    const path = CursorPhysics.buildPath(agent.pos, target, duration);
+    path.start = now;
+    path.duration /= this.speed;
+    return path;
   }
 
   /** Hover near the active component while it is being typed or revealed. */
@@ -105,7 +123,7 @@ export class AgentController {
     const phase = now / 240 + agent.jitterSeed;
     const jitterX = Math.sin(phase) * 1.4 + Math.sin(phase * 0.4) * 0.7;
     const jitterY = Math.cos(phase * 1.2) * 1.4;
-    const ease = 1 - Math.exp(-dt / 40);
+    const ease = 1 - Math.exp(-dt * this.speed / 40);
     agent.pos.x += (target.x + jitterX - agent.pos.x) * ease;
     agent.pos.y += (target.y + jitterY - agent.pos.y) * ease;
     agent.target = target;

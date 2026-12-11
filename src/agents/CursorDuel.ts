@@ -37,12 +37,23 @@ function arc(from: Vec, to: Vec, start: number, end: number, bend: number): Curs
 export class CursorDuel {
   private tracks: DuelTrack[] = [];
   private startedAt = 0;
+  private speed = 1;
   private hits: DuelImpact[] = [];
   private regions: number[] = [];
 
   get active(): boolean { return this.tracks.length > 0; }
   get trails(): readonly DuelTrail[] { return this.tracks; }
   get impacts(): readonly DuelImpact[] { return this.hits; }
+
+  setSpeed(speed: number, now: number): void {
+    if (speed === this.speed) return;
+    if (this.active) {
+      const scale = this.speed / speed;
+      this.startedAt = now - (now - this.startedAt) * scale;
+      for (const hit of this.hits) if (hit.at > now) hit.at = now + (hit.at - now) * scale;
+    }
+    this.speed = speed;
+  }
 
   start(fighters: readonly Agent[], now: number): void {
     const width = window.innerWidth;
@@ -71,8 +82,8 @@ export class CursorDuel {
       const secondHit = 900 + offset + random(0, spread * 0.2);
       const colors = members.map(({ profile }) => profile.color);
       this.hits.push(
-        { ...origin, at: now + firstHit, bearing, colors },
-        { ...origin, at: now + secondHit, bearing: bearing + turn, colors },
+        { ...origin, at: now + firstHit / this.speed, bearing, colors },
+        { ...origin, at: now + secondHit / this.speed, bearing: bearing + turn, colors },
       );
 
       const point = (angle: number, distance: number): Vec => ({
@@ -110,7 +121,7 @@ export class CursorDuel {
 
   tick(now: number): void {
     if (!this.active) return;
-    const elapsed = now - this.startedAt;
+    const elapsed = (now - this.startedAt) * this.speed;
     let activeTracks = 0;
     for (const track of this.tracks) {
       if (elapsed >= track.endsAt) {

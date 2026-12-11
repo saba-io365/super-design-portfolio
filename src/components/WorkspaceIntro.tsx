@@ -4,6 +4,7 @@ import type { AgentEngine } from '../agents/AgentEngine';
 import { sourceFiles } from '../config/sources';
 import { isReducedMotion } from '../utils/dom';
 import { AgentName } from './AgentName';
+import { BrandMark } from './BrandMark';
 import { BuildAction, BuiltIcon, BuiltText, TypeWords } from './Build';
 import { CodeSheet } from './CodeEditor';
 import { FightMenu, type FightMenuProps } from './FightMenu';
@@ -87,7 +88,10 @@ export function WorkspaceIntro({ engine, workspace, onEnter, fights }: {
       <div className="intro-surface" ref={surface} data-section="workspace-intro">
         <div className="intro-shell">
           <header className="intro-rail mono">
-            <BuiltText as="span" id="intro-path" lines={['~/saba-io']} priority={16} />
+            <div className="intro-brand">
+              <BrandMark id="intro-logo" priority={29} />
+              <BuiltText as="span" id="intro-path" lines={['~/saba-io']} priority={16} />
+            </div>
             <div className="intro-rail-controls">
               <FightMenu {...fights} />
               <button className="intro-skip" type="button" onClick={finish}>Skip intro <CornerDownRight size={15} aria-hidden="true" /></button>

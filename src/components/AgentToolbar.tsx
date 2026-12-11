@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, FastForward, Pause, Play, RotateCcw } from 'lucide-react';
+import { ChevronDown, FastForward, Minus, Pause, Play, Plus, RotateCcw } from 'lucide-react';
 import type { AgentEngine } from '../agents/AgentEngine';
 import type { EngineSnapshot } from '../agents/types';
-import { MAX_AGENT_COUNT } from '../config/agents';
+import { CURSOR_SPEED, MAX_AGENT_COUNT } from '../config/agents';
 import { useBuildTarget } from '../hooks/useBuildTarget';
 import { BuildAction, BuiltIcon, TypeWords } from './Build';
 
@@ -15,13 +15,14 @@ export function AgentToolbar({ engine }: { engine: AgentEngine | null }) {
     setSnapshot((previous) =>
       previous?.paused === next.paused && previous?.done === next.done &&
       previous?.teamSize === next.teamSize && previous?.profiles === next.profiles &&
-      previous?.agentLimit === next.agentLimit
+      previous?.agentLimit === next.agentLimit && previous?.cursorSpeed === next.cursorSpeed
         ? previous : next,
     );
   }), [engine]);
 
   const paused = snapshot?.paused ?? false;
   const teamSize = snapshot?.teamSize ?? 0;
+  const speed = snapshot?.cursorSpeed ?? CURSOR_SPEED.default;
   return (
     <div className="agent-toolbar mono" role="group"
       aria-label={teamSize ? `Simulated construction controls, ${teamSize} cursor agents` : 'Simulated construction controls'}>
@@ -50,6 +51,14 @@ export function AgentToolbar({ engine }: { engine: AgentEngine | null }) {
           </select>
           <ChevronDown className="agent-count-icon" size={13} aria-hidden="true" />
         </div>
+      </div>
+      <div className="agent-speed" role="group" aria-label="Animated cursor speed">
+        <TypeWords>Cursor speed</TypeWords>
+        <BuildAction className="icon-button" aria-label="Decrease cursor speed" disabled={!engine || speed <= CURSOR_SPEED.min}
+          onClick={() => engine?.setCursorSpeed(speed - CURSOR_SPEED.step)} leading={<Minus size={15} />} />
+        <output aria-label="Cursor speed">{speed}%</output>
+        <BuildAction className="icon-button" aria-label="Increase cursor speed" disabled={!engine || speed >= CURSOR_SPEED.max}
+          onClick={() => engine?.setCursorSpeed(speed + CURSOR_SPEED.step)} leading={<Plus size={15} />} />
       </div>
     </div>
   );

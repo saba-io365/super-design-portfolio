@@ -6,7 +6,6 @@ import { BuildAction, BuiltIcon, BuiltText, TypeWords } from './Build';
 import { ConstructionContext, useBuildTarget } from '../hooks/useBuildTarget';
 
 const base = import.meta.env.BASE_URL;
-const mobilePreview = '(max-width: 540px)';
 const screenshotAlt = 'Flowstate landing page with multicolored fluid behind the main headline';
 const screenshots = [
   { file: 'flowstate-live-desktop.webp', width: 1440, height: 900, label: 'Desktop' },
@@ -19,7 +18,7 @@ export function FlowstatePreview() {
   const frameRef = useBuildTarget();
   const [mode, setMode] = useState<'gallery' | 'live' | null>(null);
   const [index, setIndex] = useState(0);
-  const [desktop, mobile] = screenshots;
+  const [desktop] = screenshots;
   const screenshot = screenshots[index] ?? desktop;
 
   function open(nextMode: 'gallery' | 'live') {
@@ -27,7 +26,7 @@ export function FlowstatePreview() {
     if (!dialog) return;
     dialog.showModal();
     engine?.setOverlayHost(dialog);
-    if (nextMode === 'gallery') setIndex(window.matchMedia(mobilePreview).matches ? 1 : 0);
+    if (nextMode === 'gallery') setIndex(0);
     setMode(nextMode);
   }
 
@@ -40,11 +39,8 @@ export function FlowstatePreview() {
       <figure>
         <div className="flow-stage" data-build="image" data-id="flow-image" data-priority="11" data-role="designer" data-label="Flowstate screenshot">
           <div className="flow-image reveal-surface">
-            <picture>
-              <source media={mobilePreview} srcSet={`${base}projects/${mobile.file}`} width={mobile.width} height={mobile.height} />
-              <img src={`${base}projects/${desktop.file}`} width={desktop.width} height={desktop.height}
-                alt={screenshotAlt} loading="lazy" decoding="async" />
-            </picture>
+            <img src={`${base}projects/${desktop.file}`} width={desktop.width} height={desktop.height}
+              alt={screenshotAlt} loading="lazy" decoding="async" />
           </div>
           <BuiltIcon className="flow-coordinate flow-coordinate--top"><span>+<br />│</span></BuiltIcon>
           <BuiltIcon className="flow-coordinate flow-coordinate--bottom">┘</BuiltIcon>

@@ -15,16 +15,27 @@ interface Box {
  */
 export class SelectionOverlay {
   private container: HTMLDivElement;
+  private pageLayer: HTMLDivElement;
+  private navbarLayer: HTMLDivElement;
+  private pageTop = 0;
   private boxes = new Map<string, Box>();
 
   constructor() {
     this.container = document.createElement('div');
     this.container.className = 'selection-layer';
     this.container.setAttribute('aria-hidden', 'true');
+    this.pageLayer = document.createElement('div');
+    this.navbarLayer = document.createElement('div');
+    this.pageLayer.className = this.navbarLayer.className = 'selection-region';
+    this.container.append(this.pageLayer, this.navbarLayer);
     document.body.appendChild(this.container);
   }
 
-  update(agents: readonly Agent[], registry: { get(id: string): RegisteredComponent | undefined }): void {
+  update(agents: readonly Agent[], registry: { get(id: string): RegisteredComponent | undefined }, contentTop = 0): void {
+    if (contentTop !== this.pageTop) {
+      this.pageTop = contentTop;
+      this.pageLayer.style.clipPath = contentTop ? `inset(${contentTop}px 0 0)` : '';
+    }
     for (const agent of agents) {
       const box = this.ensure(agent);
       const record = agent.taskId ? registry.get(agent.taskId) : undefined;
@@ -39,6 +50,9 @@ export class SelectionOverlay {
         box.guideY.classList.remove('is-on');
         continue;
       }
+
+      const region = record.section === 'nav' ? this.navbarLayer : this.pageLayer;
+      if (box.root.parentElement !== region) region.append(box.guideX, box.guideY, box.root);
 
       const rect = record.el.getBoundingClientRect();
       if (rect.width < 2 || rect.height < 2) {
@@ -120,7 +134,7 @@ export class SelectionOverlay {
     guideY.className = 'selection-guide selection-guide--y';
     guideY.style.setProperty('--agent', agent.profile.color);
 
-    this.container.append(guideX, guideY, root);
+    this.pageLayer.append(guideX, guideY, root);
     const box: Box = { root, label, guideX, guideY, color: agent.profile.color };
     this.boxes.set(agent.profile.id, box);
     return box;

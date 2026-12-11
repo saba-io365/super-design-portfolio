@@ -1,6 +1,6 @@
-import { createAgentProfiles, createFighterProfile, MAX_FIGHTER_COUNT } from '../config/agents';
+import { createAgentProfiles, createFighterProfile, CURSOR_SPEED, MAX_FIGHTER_COUNT } from '../config/agents';
 import { rectCenter } from '../utils/dom';
-import { random, randomInt, shuffle } from '../utils/random';
+import { clamp, random, randomInt, shuffle } from '../utils/random';
 import { AgentController } from './AgentController';
 import { ComponentRegistry, isTextKind } from './ComponentRegistry';
 import { CursorDuel } from './CursorDuel';
@@ -33,11 +33,15 @@ export class AgentEngine {
   private duel = new CursorDuel();
   private fighters: Agent[] = [];
   private introBearing: number | null = null;
+  private cursorSpeed: number = CURSOR_SPEED.default;
   private nameSectors: number[] = [];
   private nameEntries = new Map<Agent, number>();
   private profiles = createAgentProfiles();
   private perf = new PerformanceManager();
   private scroll: ScrollObserver | null = null;
+  private navbar: HTMLElement | null = null;
+  private navbarObserver: ResizeObserver | null = null;
+  private navbarBottom = 0;
   private overlay: SelectionOverlay | null = null;
   private overlayHost: HTMLElement | null = null;
   private renderer: CursorRenderer | null = null;
@@ -53,7 +57,7 @@ export class AgentEngine {
   private lastEmit = 0;
   private started = false;
   private resizedAt = 0;
-  private scrollRaf = 0;
+  private targetsDirty = false;
   private removeMotionListener: (() => void) | null = null;
 
   get isPaused(): boolean {
@@ -82,7 +86,13 @@ export class AgentEngine {
 
     if (typeof IntersectionObserver !== 'undefined') {
       this.scroll = new ScrollObserver((el, visible) => this.onVisibility(el, visible));
+      this.navbar = document.querySelector<HTMLElement>('.site-nav');
+      this.measureNavbar();
       this.scroll.observeAll();
+      if (this.navbar && typeof ResizeObserver !== 'undefined') {
+        this.navbarObserver = new ResizeObserver(this.measureNavbar);
+        this.navbarObserver.observe(this.navbar);
+      }
     }
 
     window.addEventListener('resize', this.onResize);
@@ -131,9 +141,11 @@ export class AgentEngine {
   setOverlayHost(host: HTMLElement | null, preserveFrame = false): void {
     this.duel.stop(performance.now());
     this.introBearing = null;
+    this.syncCursorSpeed();
     this.overlayHost = host;
     this.renderer?.useIntroPointers(false);
     this.registry.setScope(host);
+    this.targetsDirty = true;
     if (this.canvas) (host ?? document.body).append(this.canvas);
     this.overlay?.mount(host ?? document.body);
     this.overlay?.hideAll();
@@ -147,7 +159,7 @@ export class AgentEngine {
         this.finishAgentFor(record.id);
       }
     }
-    if (this.registry.nextTask()) this.wake();
+    if (this.registry.nextTask() || this.registry.coveredTasks.size) this.wake();
   }
 
   playOverlay(host: HTMLElement): void {
@@ -162,6 +174,7 @@ export class AgentEngine {
       this.scroll.observeAll();
     }
     this.introBearing = random(0, 2 * Math.PI);
+    this.syncCursorSpeed();
     this.renderer?.useIntroPointers(true);
     if (this.paused) this.resume();
     this.wake();
@@ -190,7 +203,9 @@ export class AgentEngine {
   carryOverlayAgents(destination: HTMLElement): void {
     this.duel.stop(performance.now());
     this.introBearing = null;
+    this.syncCursorSpeed();
     this.registry.setScope(destination);
+    this.targetsDirty = true;
     this.overlay?.hideAll();
 
     for (const agent of this.agents.agents) {
@@ -211,6 +226,22 @@ export class AgentEngine {
     this.perf.setAgentLimit(limit);
     this.syncProfiles();
     this.emit(true);
+  }
+
+  setCursorSpeed(value: number): void {
+    if (!Number.isFinite(value)) return;
+    const speed = clamp(value, CURSOR_SPEED.min, CURSOR_SPEED.max);
+    if (speed === this.cursorSpeed) return;
+    this.cursorSpeed = speed;
+    this.syncCursorSpeed();
+    this.emit(true);
+  }
+
+  private syncCursorSpeed(): void {
+    const speed = this.introBearing === null ? this.cursorSpeed / 100 : 1;
+    const now = this.paused ? this.pausedAt : performance.now();
+    this.agents.setSpeed(speed, now);
+    this.duel.setSpeed(speed, now);
   }
 
   private syncProfiles(): void {
@@ -246,37 +277,73 @@ export class AgentEngine {
     this.syncProfiles();
   }
 
+  private measureNavbar = (): void => {
+    const bottom = Math.max(0, Math.ceil(this.navbar?.getBoundingClientRect().bottom ?? 0));
+    if (bottom === this.navbarBottom) return;
+    this.navbarBottom = bottom;
+    this.scroll?.setContentTop(bottom);
+    this.targetsDirty = true;
+    if (!this.skipped) this.wake();
+  };
+
   private onResize = (): void => {
     this.renderer?.resize();
+    this.measureNavbar();
     this.syncProfiles();
     const now = performance.now();
     if (now - this.resizedAt < 180) return;
     this.resizedAt = now;
     this.duel.stop(now);
-    if (!this.paused) this.syncTargets(now);
+    this.targetsDirty = true;
     this.wake();
   };
 
   private onScroll = (): void => {
-    if (this.scrollRaf) return;
-    this.scrollRaf = requestAnimationFrame(() => {
-      this.scrollRaf = 0;
-      if (!this.paused) this.syncTargets(performance.now());
-    });
+    if (!this.running && !this.registry.coveredTasks.size) return;
+    this.targetsDirty = true;
+    this.wake();
   };
 
   private syncTargets(now: number): void {
+    for (const record of this.registry.coveredTasks) {
+      if (!record.visible || !this.registry.inScope(record.el)) continue;
+      const rect = record.el.getBoundingClientRect();
+      if (!this.navbarCovers(record, rect, this.approachPoint(record, rect))) this.registry.setCovered(record, false);
+    }
     for (const agent of this.agents.agents) {
-      if (agent.state !== 'approach' || !agent.taskId) continue;
+      if (!agent.taskId) continue;
       const record = this.registry.get(agent.taskId);
       if (!record || record.completed) continue;
       const rect = record.el.getBoundingClientRect();
-      const target = this.approachPoint(record, rect);
-      if (Math.hypot(target.x - agent.target.x, target.y - agent.target.y) > 60) {
+      const target = this.workPoint(record, rect);
+      if (this.deferCoveredTask(record, rect, target, now)) continue;
+      if (agent.state === 'approach' && Math.hypot(target.x - agent.target.x, target.y - agent.target.y) > 60) {
         this.agents.retarget(agent, target, now);
       }
     }
   }
+
+  private contentTop(record: RegisteredComponent): number {
+    return record.section === 'nav' || this.overlayHost?.contains(record.el) ? 0 : this.navbarBottom;
+  }
+
+  private navbarCovers(record: RegisteredComponent, rect: DOMRect, target: Vec): boolean {
+    const top = this.contentTop(record);
+    return top > 0 && (rect.bottom <= top || target.y <= top);
+  }
+
+  private deferCoveredTask(record: RegisteredComponent, rect: DOMRect, target: Vec, now: number): boolean {
+    if (!this.navbarCovers(record, rect, target)) return false;
+    this.registry.setCovered(record, true);
+    this.releaseConstruction(record);
+    this.finishAgentFor(record.id, now);
+    return true;
+  }
+
+  private navbarAgent = (agent: Agent): boolean => {
+    const record = agent.taskId ? this.registry.get(agent.taskId) : undefined;
+    return record?.section === 'nav' && !record.completed;
+  };
 
   private approachPoint(record: RegisteredComponent, rect: DOMRect): Vec {
     if (!isTextKind(record.kind) || !record.spans[0]) return this.revealPoint(record, rect);
@@ -303,11 +370,20 @@ export class AgentEngine {
     const sweep = record.kind === 'image' || record.kind === 'graphic' || record.kind === 'button' || record.kind === 'icon';
     return {
       x: sweep ? rect.left + Math.min(record.revealProgress, 0.98) * rect.width : center.x,
-      y: Math.max(20, Math.min(window.innerHeight - 24, center.y)),
+      y: Math.max(20, this.contentTop(record) + 2, Math.min(window.innerHeight - 24, center.y)),
     };
   }
 
+  private workPoint(record: RegisteredComponent, rect: DOMRect): Vec {
+    const caret = record.typing ? record.caret?.getBoundingClientRect() : null;
+    return caret && caret.height > 0 ? { x: caret.right + 2, y: caret.bottom + 2 } : this.approachPoint(record, rect);
+  }
+
   private update(now: number, dt: number): void {
+    if (this.targetsDirty) {
+      this.targetsDirty = false;
+      this.syncTargets(now);
+    }
     // Progress typing and reveals that agents already started.
     for (const id of this.typing.tick(now)) this.completeComponent(id, now);
     for (const id of this.reveal.tick(now)) this.completeComponent(id, now);
@@ -351,6 +427,8 @@ export class AgentEngine {
       this.releaseConstruction(record);
       return;
     }
+    const target = this.approachPoint(record, rect);
+    if (this.deferCoveredTask(record, rect, target, now)) return;
 
     if (!agent.visible) {
       let bearing = this.introBearing === null ? undefined : this.introBearing + 2 * Math.PI
@@ -365,8 +443,7 @@ export class AgentEngine {
     agent.taskId = record.id;
     agent.state = 'assign';
     agent.stateSince = now;
-    const target = this.approachPoint(record, rect);
-    const offset = { x: target.x + random(-3, 3), y: target.y + random(-2, 2) };
+    const offset = { x: target.x + random(-3, 3), y: Math.max(this.contentTop(record) + 1, target.y + random(-2, 2)) };
     this.agents.sendTo(agent, offset, now);
   }
 
@@ -388,6 +465,10 @@ export class AgentEngine {
       agent.state = 'idle';
       agent.stateSince = now;
       return;
+    }
+    if (this.contentTop(record) > 0) {
+      const rect = record.el.getBoundingClientRect();
+      if (this.deferCoveredTask(record, rect, this.approachPoint(record, rect), now)) return;
     }
     agent.state = 'construct';
     agent.stateSince = now;
@@ -434,12 +515,8 @@ export class AgentEngine {
         if (bottom > bounds.bottom - 12) viewport.scrollTop += bottom - bounds.bottom + 16;
       }
     }
-    const caretRect = caret?.getBoundingClientRect();
-
-    const target = caretRect && caretRect.height > 0
-      ? { x: caretRect.right + 2, y: caretRect.bottom + 2 }
-      : this.revealPoint(record, rect);
-
+    const target = this.workPoint(record, rect);
+    if (this.deferCoveredTask(record, rect, target, now)) return;
     this.agents.workNear(agent, target, now, dt);
   }
 
@@ -481,6 +558,7 @@ export class AgentEngine {
       active: this.agents.activeCount,
       teamSize: this.agents.agents.length,
       agentLimit: this.perf.agentLimit,
+      cursorSpeed: this.cursorSpeed,
       profiles: this.profiles,
       progress: total === 0 ? 0 : built / total,
       paused: this.paused,
@@ -515,15 +593,15 @@ export class AgentEngine {
 
     if (!this.paused) this.update(now, dt);
 
-    this.overlay?.update(this.agents.agents, this.registry);
-    this.renderer?.draw(this.agents.agents, now, this.duel);
+    const contentTop = this.overlayHost ? 0 : this.navbarBottom;
+    this.overlay?.update(this.agents.agents, this.registry, contentTop);
+    this.renderer?.draw(this.agents.agents, now, this.duel, contentTop, this.navbarAgent);
     this.emit();
 
     if (!this.paused && this.shouldRun()) {
       this.raf = requestAnimationFrame(this.loop);
     } else {
       this.running = false;
-      this.renderer?.draw(this.agents.agents, now);
       this.emit(true);
     }
   };
@@ -557,7 +635,7 @@ export class AgentEngine {
       if (agent.selectUntil) agent.selectUntil += delta;
       agent.stateSince += delta;
     }
-    this.syncTargets(now);
+    this.targetsDirty = true;
     this.typing.shiftTime(delta);
     this.registry.all.forEach((record) => {
       if (record.revealing) record.revealStartedAt += delta;
@@ -586,8 +664,8 @@ export class AgentEngine {
   }
 
   replay({ fromTop = false } = {}): void {
-    if (this.perf.reducedMotion || !this.scroll) return;
     if (fromTop) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (this.perf.reducedMotion || !this.scroll) return;
     this.skipped = false;
     this.duel.stop(performance.now());
     this.scroll?.disconnect();
@@ -613,7 +691,7 @@ export class AgentEngine {
     this.running = false;
     this.started = false;
     this.scroll?.disconnect();
-    if (this.scrollRaf) cancelAnimationFrame(this.scrollRaf);
+    this.navbarObserver?.disconnect();
     this.overlay?.destroy();
     this.canvas?.remove();
     window.removeEventListener('resize', this.onResize);
