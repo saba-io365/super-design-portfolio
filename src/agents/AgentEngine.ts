@@ -265,7 +265,17 @@ export class AgentEngine {
       return;
     }
 
-    this.agents.workNear(agent, rectCenter(rect), now, dt);
+    const caret = record.typing
+      ? record.el.querySelector<HTMLElement>('.tw-caret')
+      : null;
+
+    const caretRect = caret?.getBoundingClientRect();
+
+    const target = caretRect && caretRect.height > 0
+      ? { x: caretRect.right + 2, y: caretRect.bottom + 2 }
+      : rectCenter(rect);
+
+    this.agents.workNear(agent, target, now, dt);
   }
 
   private completeComponent(id: string, now: number): void {
