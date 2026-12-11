@@ -1,27 +1,27 @@
-import { Cpu, Layers, Shield } from 'lucide-react';
+import { Cpu, Layers, Code2 } from 'lucide-react';
 import { BuiltIcon, BuiltText } from './Build';
 
 const CARDS = [
   {
     id: 'sys-1',
-    tag: 'SYSTEM_01',
-    title: 'ARCHITECTURE',
-    subtext: 'Deterministic state machines and fault-tolerant core pipelines.',
+    tag: '01 / AI',
+    title: 'ARTIFICIAL INTELLIGENCE',
+    subtext: 'Local models, autonomous agents and inference experiments.',
     Icon: Cpu,
   },
   {
     id: 'sys-2',
-    tag: 'SYSTEM_02',
-    title: 'INTERFACES',
-    subtext: 'Sub-millisecond canvas rendering with zero layout shift.',
+    tag: '02 / WEB',
+    title: 'CREATIVE DEVELOPMENT',
+    subtext: 'Interactive websites, motion and WebGL graphics.',
     Icon: Layers,
   },
   {
     id: 'sys-3',
-    tag: 'SYSTEM_03',
-    title: 'SECURITY',
-    subtext: 'Zero-trust boundaries with verifiable runtime invariants.',
-    Icon: Shield,
+    tag: '03 / SOFTWARE',
+    title: 'SOFTWARE ENGINEERING',
+    subtext: 'Programming, applications and developer tools.',
+    Icon: Code2,
   },
 ];
 
@@ -79,7 +79,7 @@ export function SystemGrid() {
               lines={[subtext]}
               priority={6}
               label={`${title} description`}
-              className="text-white/40 leading-snug"
+              className="text-white/70 leading-snug"
               style={{
                 fontFamily: "'Inter', sans-serif",
                 fontWeight: 400,

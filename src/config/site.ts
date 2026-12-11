@@ -1,10 +1,10 @@
 export const studio = {
-  name: 'SUPER DESIGN',
-  legal: 'Super Design Studio',
-  email: 'studio@superdesign.systems',
-  phone: '+1 (415) 555-0117',
-  location: 'Rotterdam / San Francisco',
-  descriptor: 'Independent engineering studio',
+  name: 'Sabareesh M',
+  legal: 'Sabareesh M',
+  email: 'https://github.com/saba-io',
+  phone: '',
+  location: 'Tamil Nadu, India',
+  descriptor: 'Independent developer',
 } as const;
 
 export const navItems = [
@@ -24,76 +24,50 @@ export const stats = [
 export const capabilities = [
   {
     index: '01',
-    title: 'Software architecture',
+    title: 'Software development',
     description:
-      'Domain boundaries, explicit contracts and failure modes designed before the first sprint.',
-    tags: ['Systems design', 'Domain modelling', 'Review'],
+      'I build programs and explore how software works under the hood.',
+    tags: ['C', 'Python', 'Java'],
     id: 'cap-architecture',
   },
   {
     index: '02',
-    title: 'Intelligent systems',
+    title: 'Artificial intelligence',
     description:
-      'Retrieval, evaluation and guardrails for models that must behave under real production load.',
-    tags: ['RAG', 'Evaluation', 'Inference'],
+      'I experiment with local language models, inference and autonomous agents.',
+    tags: ['GGUF', 'Agents', 'Inference'],
     id: 'cap-intelligence',
   },
   {
     index: '03',
-    title: 'Platform engineering',
+    title: 'Developer tools',
     description:
-      'Deployment pipelines, infrastructure as code and observability that survives an on-call week.',
-    tags: ['Kubernetes', 'CI/CD', 'Telemetry'],
+      'I use Linux, Git and automated builds to develop and ship my projects.',
+    tags: ['Linux', 'Git', 'GitHub Actions'],
     id: 'cap-platform',
   },
   {
     index: '04',
-    title: 'Interface systems',
+    title: 'Creative development',
     description:
-      'Design systems and interaction performance for tools that operators live inside all day.',
-    tags: ['Design systems', 'WebGL', 'Performance'],
+      'I build interactive websites and experiment with graphics and motion.',
+    tags: ['React', 'WebGL', 'GSAP'],
     id: 'cap-interface',
   },
 ] as const;
 
 export const projects = [
-  {
-    id: 'shipradar',
-    name: 'ShipRadar',
-    kicker: 'Demonstration build — logistics observability',
-    summary:
-      'A freight intelligence surface that turns scattered carrier feeds into one live operating picture.',
-    role: 'Architecture / Interface / Realtime',
-    stack: 'TypeScript · Go · ClickHouse',
-    year: '2026',
-    status: 'Concept demonstration',
-    stats: ['2.4M events / day', '180ms p95 query', '14 carrier feeds'],
-    layout: 'text-first',
-  },
-  {
-    id: 'ignitron',
-    name: 'Ignitron Clinical UI',
-    kicker: 'Demonstration build — clinical workflow',
-    summary:
-      'A dense clinical workspace that keeps dosing decisions, vitals and audit history in one field of view.',
-    role: 'Design system / Frontend / Data',
-    stack: 'React · Rust · FHIR',
-    year: '2025',
-    status: 'Concept demonstration',
-    stats: ['AA contrast', '42 components', 'Zero layout shift'],
-    layout: 'preview-first',
-  },
+  { id: 'flowstate', name: 'Flowstate', kicker: 'Interactive graphics', summary: 'A WebGL fluid simulation with desktop hover, mobile multi-touch and manual colour controls.', role: 'Development', stack: 'JavaScript · WebGL · Electron', year: '2026', status: 'Personal project', stats: ['Multi-touch', 'Colour controls', 'Desktop and mobile'], layout: 'text-first', href: 'https://saba-io.github.io/flowstate/', repo: 'https://github.com/saba-io/flowstate' },
+  { id: 'portfolio', name: 'Agentic portfolio', kicker: 'Creative development', summary: 'Simulated agents construct this interface, typing text and following the live caret.', role: 'Development', stack: 'React · TypeScript · Canvas', year: '2026', status: 'Personal project', stats: ['Live caret tracking', 'Responsive layout', 'Replay'], layout: 'preview-first', href: 'https://saba-io.github.io/super-design-portfolio/', repo: 'https://github.com/saba-io/super-design-portfolio' },
 ] as const;
 
 export const socials = [
-  { label: 'GitHub', href: 'https://github.com', id: 'social-github' },
-  { label: 'LinkedIn', href: 'https://linkedin.com', id: 'social-linkedin' },
-  { label: 'Are.na', href: 'https://are.na', id: 'social-arena' },
+  { label: 'GitHub', href: 'https://github.com/saba-io', id: 'social-github' },
 ] as const;
 
 export const footerColumns = [
   {
-    title: 'Studio',
+    title: 'Portfolio',
     id: 'footer-studio',
     links: [
       { label: 'Work', href: '#work', id: 'footer-work' },
@@ -106,9 +80,9 @@ export const footerColumns = [
     title: 'Practice',
     id: 'footer-practice',
     links: [
-      { label: 'Architecture reviews', href: '#expertise', id: 'footer-reviews' },
-      { label: 'Platform builds', href: '#expertise', id: 'footer-platform' },
-      { label: 'Interface systems', href: '#expertise', id: 'footer-interfaces' },
+      { label: 'Software development', href: '#expertise', id: 'footer-reviews' },
+      { label: 'Developer tools', href: '#expertise', id: 'footer-platform' },
+      { label: 'Creative development', href: '#expertise', id: 'footer-interfaces' },
     ],
   },
 ] as const;

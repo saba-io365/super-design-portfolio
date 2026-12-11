@@ -20,7 +20,7 @@ export function Expertise() {
             <BuiltText
               id="expertise-title"
               as="h2"
-              lines={['Technical depth is', 'the product.']}
+              lines={['What I like', 'to build.']}
               className="display"
               priority={10}
               label="expertise / headline"
@@ -30,8 +30,8 @@ export function Expertise() {
                 id="expertise-lede"
                 as="p"
                 lines={[
-                  'Four practices, one team. We stay on the hard parts: boundaries,',
-                  'failure modes, latency and the interface operators actually use.',
+                  'I work on personal projects across software and the web.',
+                  'I am also exploring how local AI agents can use tools.',
                 ]}
                 className="body-copy"
                 priority={9}
@@ -40,7 +40,7 @@ export function Expertise() {
               <BuiltText
                 id="expertise-index"
                 as="p"
-                lines={['Architecture / Intelligence / Platform / Interface']}
+                lines={['Software / AI / Tools / Interfaces']}
                 className="mono-note"
                 priority={5}
                 label="expertise / index"
@@ -100,7 +100,7 @@ export function Expertise() {
             <BuiltText
               id="arch-eyebrow"
               as="div"
-              lines={['Reference architecture']}
+              lines={['Agent architecture concept']}
               className="eyebrow"
               priority={8}
               label="arch / eyebrow"
@@ -108,7 +108,7 @@ export function Expertise() {
             <BuiltText
               id="arch-title"
               as="h3"
-              lines={['Every component', 'has a failure mode.']}
+              lines={['How an agent', 'could work.']}
               className="arch-title"
               priority={8}
               label="arch / title"
@@ -117,8 +117,8 @@ export function Expertise() {
               id="arch-desc"
               as="p"
               lines={[
-                'We draw the system before we write it: boundaries, contracts,',
-                'retries, rollback and the observability that proves it works.',
+                'An exploratory design for an agent that takes a request,',
+                'plans an action and uses tools to complete it.',
               ]}
               className="body-copy"
               priority={7}
@@ -129,7 +129,7 @@ export function Expertise() {
                 <BuiltText
                   id="arch-fact-1"
                   as="span"
-                  lines={['Review before build']}
+                  lines={['Local inference']}
                   priority={3}
                   label="arch / fact 1"
                 />
@@ -138,7 +138,7 @@ export function Expertise() {
                 <BuiltText
                   id="arch-fact-2"
                   as="span"
-                  lines={['Telemetry from day one']}
+                  lines={['Tool execution']}
                   priority={3}
                   label="arch / fact 2"
                 />
@@ -147,7 +147,7 @@ export function Expertise() {
                 <BuiltText
                   id="arch-fact-3"
                   as="span"
-                  lines={['Documented handover']}
+                  lines={['Memory and feedback']}
                   priority={3}
                   label="arch / fact 3"
                 />

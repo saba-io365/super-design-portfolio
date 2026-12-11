@@ -1,5 +1,4 @@
-import { Github, RotateCcw, Twitter } from 'lucide-react';
-import { studio } from '../config/site';
+import { Github, RotateCcw } from 'lucide-react';
 
 export function Nav() {
   return (
@@ -14,18 +13,18 @@ export function Nav() {
             className="text-white text-lg tracking-tight uppercase font-black"
             style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 900 }}
           >
-            {studio.name}
+            SM.
           </span>
           <span className="w-[6px] h-[6px] rounded-full bg-white inline-block shrink-0" />
           <span
             className="text-white/70 text-xs tracking-wider uppercase"
             style={{ fontFamily: "'JetBrains Mono', monospace" }}
           >
-            BETA_V.01
+            
           </span>
         </a>
 
-        {/* Right side: Social icons in 40px circular hairline containers + pill-shaped GET ACCESS button */}
+        {/* Right side: Social icons in 40px circular hairline containers + pill-shaped CONTACT button */}
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -39,7 +38,7 @@ export function Nav() {
             <RotateCcw className="w-4 h-4" />
           </button>
           <a
-            href="https://github.com"
+            href="https://github.com/saba-io"
             target="_blank"
             rel="noreferrer"
             aria-label="GitHub"
@@ -48,20 +47,11 @@ export function Nav() {
             <Github className="w-4 h-4" />
           </a>
           <a
-            href="https://x.com"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="X"
-            className="w-[40px] h-[40px] rounded-full border border-white/20 flex items-center justify-center text-white/80 hover:text-white hover:border-white/50 transition-colors"
-          >
-            <Twitter className="w-4 h-4" />
-          </a>
-          <a
             href="#contact"
             className="h-[40px] px-5 rounded-full bg-white text-black flex items-center justify-center text-[10px] font-bold uppercase tracking-wider hover:bg-white/90 transition-colors no-underline"
             style={{ fontFamily: "'JetBrains Mono', monospace" }}
           >
-            GET ACCESS
+            CONTACT
           </a>
         </div>
       </div>

@@ -13,8 +13,8 @@ export function ArchDiagram() {
     >
       <div className="arch-frame">
         <div className="arch-frame-head">
-          <span>SYS / REFERENCE ARCHITECTURE</span>
-          <span>REV. 04</span>
+          <span>AI / AGENT CONCEPT</span>
+          <span>SKETCH</span>
         </div>
         <svg viewBox="0 0 720 380" role="img" aria-label="Reference architecture diagram">
           <defs>
@@ -53,27 +53,27 @@ export function ArchDiagram() {
           </g>
 
           <g className="arch-labels">
-            <text x="46" y="91">EDGE / CLIENT</text>
-            <text x="46" y="109" className="is-dim">typed contracts</text>
-            <text x="46" y="185">API GATEWAY</text>
-            <text x="46" y="203" className="is-dim">rate + auth</text>
-            <text x="46" y="279">EVENT INGEST</text>
-            <text x="46" y="297" className="is-dim">idempotent</text>
-            <text x="282" y="185">DOMAIN</text>
-            <text x="282" y="203" className="is-dim">core services</text>
-            <text x="432" y="185">DECISION</text>
-            <text x="432" y="203" className="is-dim">policy + eval</text>
-            <text x="546" y="89">OBSERVABILITY</text>
-            <text x="546" y="107" className="is-dim">traces / SLO</text>
-            <text x="546" y="307">ARCHIVE</text>
-            <text x="546" y="325" className="is-dim">replayable</text>
-            <text x="622" y="202" className="is-yellow">QA</text>
+            <text x="46" y="91">USER INPUT</text>
+            <text x="46" y="109" className="is-dim">request</text>
+            <text x="46" y="185">LOCAL MODEL</text>
+            <text x="46" y="203" className="is-dim">inference</text>
+            <text x="46" y="279">MEMORY</text>
+            <text x="46" y="297" className="is-dim">context</text>
+            <text x="282" y="185">AGENT</text>
+            <text x="282" y="203" className="is-dim">orchestrator</text>
+            <text x="432" y="185">TOOLS</text>
+            <text x="432" y="203" className="is-dim">execution</text>
+            <text x="546" y="89">BROWSER</text>
+            <text x="546" y="107" className="is-dim">web tasks</text>
+            <text x="546" y="307">FILES</text>
+            <text x="546" y="325" className="is-dim">local tasks</text>
+            <text x="622" y="202" className="is-yellow">UI</text>
           </g>
         </svg>
         <div className="arch-frame-foot">
-          <span>Latency budget 180ms</span>
-          <span>Failure domains: 4</span>
-          <span className="arch-live">Live model</span>
+          <span>Concept diagram</span>
+          <span>Local AI</span>
+          <span className="arch-live">Exploration</span>
         </div>
       </div>
     </figure>

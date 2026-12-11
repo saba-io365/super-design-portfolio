@@ -1,9 +1,9 @@
 import { BuiltText } from '../components/Build';
 
 const facts = [
-  { term: 'Founded', detail: '2019 — independent, self-funded', id: 'about-founded' },
-  { term: 'Team', detail: 'Nine senior engineers and designers', id: 'about-team' },
-  { term: 'Model', detail: 'Embedded review, fixed scope, no handoff theatre', id: 'about-model' },
+  { term: 'Education', detail: 'B.E. Computer Science and Engineering', id: 'about-founded' },
+  { term: 'College', detail: 'Dhaanish Ahmed College of Engineering', id: 'about-team' },
+  { term: 'Interests', detail: 'AI, software and interactive websites', id: 'about-model' },
 ];
 
 export function About() {
@@ -22,7 +22,7 @@ export function About() {
           <BuiltText
             id="about-title"
             as="h2"
-            lines={['A small senior team,', 'deliberately.']}
+            lines={['A little', 'about me.']}
             className="display display--sm"
             priority={10}
             label="about / headline"
@@ -34,8 +34,8 @@ export function About() {
             id="about-copy"
             as="p"
             lines={[
-              'We take on a few systems at a time and stay close to the code. The work is',
-              'architecture, delivery and the unglamorous parts that keep production quiet.',
+              'I am a computer science student from Tamil Nadu.',
+              'I enjoy experimenting with AI models and building interactive software.',
             ]}
             className="body-copy body-copy--lg"
             priority={9}

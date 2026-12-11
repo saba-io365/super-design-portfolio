@@ -21,7 +21,7 @@ export function Contact() {
             <BuiltText
               id="contact-title"
               as="h2"
-              lines={['Have a difficult system', 'to think through?']}
+              lines={['Have something', 'in mind?']}
               className="contact-title"
               priority={10}
               label="contact / headline"
@@ -33,8 +33,8 @@ export function Contact() {
               id="contact-copy"
               as="p"
               lines={[
-                'Send the constraint you cannot design around.',
-                'We answer with a plan, a scope and the risks we see.',
+                'I am interested in collaborations and new projects.',
+                'You can find my work and reach out on GitHub.',
               ]}
               className="body-copy body-copy--lg"
               priority={9}
@@ -42,7 +42,7 @@ export function Contact() {
             />
 
             <a
-              href={`mailto:${studio.email}`}
+              href="https://github.com/saba-io"
               className={cn(buttonVariants({ variant: 'light' }), 'build-button', 'build-button--light', 'contact-cta')}
               data-build="button"
               data-id="contact-cta"
@@ -51,7 +51,7 @@ export function Contact() {
             >
               <span className="build-button-surface" aria-hidden="true" />
               <span className="build-button-content">
-                Start a conversation
+                Find me on GitHub
                 <ArrowUpRight size={22} strokeWidth={1.8} aria-hidden="true" />
               </span>
             </a>
@@ -59,7 +59,7 @@ export function Contact() {
             <BuiltText
               id="contact-email"
               as="p"
-              lines={[`Or write directly — ${studio.email}`]}
+              lines={['github.com/saba-io']}
               className="contact-email"
               priority={6}
               label="contact / email"
@@ -78,7 +78,7 @@ export function Contact() {
                 <BuiltText
                   id="contact-response"
                   as="span"
-                  lines={['Response within two working days']}
+                  lines={['Open to opportunities']}
                   className="meta-line meta-line--dim"
                   priority={4}
                   label="contact / response"
@@ -87,7 +87,7 @@ export function Contact() {
               <BuiltText
                 id="contact-ref"
                 as="span"
-                lines={['REF / 2026-Q1']}
+                lines={['INDIA / 2026']}
                 className="mono-note mono-note--right"
                 priority={3}
                 label="contact / reference"

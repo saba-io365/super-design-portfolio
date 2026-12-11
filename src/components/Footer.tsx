@@ -19,14 +19,14 @@ export function Footer() {
             <BuiltText
               id="footer-tagline"
               as="p"
-              lines={['Reliable systems, constructed', 'with care. Rotterdam / SF.']}
+              lines={['Computer science student', 'and independent developer.']}
               className="footer-tagline"
               priority={6}
               label="footer / tagline"
             />
             <BuiltLink
               id="footer-status"
-              lines={['Two project slots open — Q1 2026']}
+              lines={['Open to opportunities']}
               href="#contact"
               className="footer-status"
               priority={4}
@@ -72,20 +72,10 @@ export function Footer() {
               <li>
                 <BuiltLink
                   id="footer-email"
-                  lines={[studio.email]}
-                  href={`mailto:${studio.email}`}
+                  lines={['GitHub / saba-io']}
+                  href="https://github.com/saba-io"
                   className="footer-link"
                   priority={4}
-                />
-              </li>
-              <li>
-                <BuiltText
-                  id="footer-phone"
-                  as="span"
-                  lines={[studio.phone]}
-                  className="footer-link"
-                  priority={3}
-                  label="footer / phone"
                 />
               </li>
               <li>
@@ -137,7 +127,7 @@ export function Footer() {
           <BuiltText
             id="footer-copyright"
             as="p"
-            lines={['© 2026 Super Design Studio. Demonstration site.']}
+            lines={['© 2026 Sabareesh M']}
             className="footer-legal"
             priority={3}
             label="footer / copyright"
@@ -145,7 +135,7 @@ export function Footer() {
           <BuiltText
             id="footer-credit"
             as="p"
-            lines={['Built by agents. Directed by humans.']}
+            lines={['An interactive personal portfolio.']}
             className="footer-credit"
             priority={3}
             label="footer / credit"

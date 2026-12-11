@@ -10,7 +10,6 @@ import { About } from './sections/About';
 import { Contact } from './sections/Contact';
 import { Expertise } from './sections/Expertise';
 import { Hero } from './sections/Hero';
-import { Stats } from './sections/Stats';
 import { Work } from './sections/Work';
 import { isReducedMotion } from './utils/dom';
 
@@ -50,7 +49,6 @@ export default function App() {
         <Hero />
         <WaitlistStrip />
         <SystemGrid />
-        <Stats />
         <Expertise />
         <About />
         <Work />

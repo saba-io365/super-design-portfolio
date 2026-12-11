@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { projects } from '../config/site';
 import { BuiltIcon, BuiltText } from '../components/Build';
-import { IgnitronPreview, ShipRadarPreview } from '../components/ProjectPreviews';
+
 
 export function Work() {
   return (
@@ -20,7 +20,7 @@ export function Work() {
             <BuiltText
               id="work-title"
               as="h2"
-              lines={['Proof lives in', 'what we run.']}
+              lines={['From ideas', 'to software.']}
               className="display"
               priority={10}
               label="work / headline"
@@ -30,8 +30,8 @@ export function Work() {
                 id="work-disclaimer"
                 as="p"
                 lines={[
-                  'Demonstration projects. These are concept builds made for this site —',
-                  'not client engagements or professional case studies.',
+                  'A selection of my personal projects.',
+                  'Explore the live builds and source code.',
                 ]}
                 className="notice-copy"
                 priority={10}
@@ -128,23 +128,27 @@ export function Work() {
                   ))}
                 </div>
 
-                <div className="project-note">
+                <a className="project-note" href={project.repo} target="_blank" rel="noreferrer">
                   <BuiltIcon id={`${project.id}-note-icon`} priority={3} className="project-note-icon">
                     <ArrowUpRight size={14} strokeWidth={1.6} />
                   </BuiltIcon>
                   <BuiltText
                     id={`${project.id}-note`}
                     as="p"
-                    lines={['Concept artefact — full study available on request.']}
+                    lines={['View source on GitHub']}
                     className="project-note-text"
                     priority={3}
                     label={`${project.id} / note`}
                   />
-                </div>
+                </a>
               </div>
 
               <div className="project-visual">
-                {project.id === 'shipradar' ? <ShipRadarPreview /> : <IgnitronPreview />}
+                <div className="arch-frame" style={{padding:'24px', minHeight:'260px', display:'flex', flexDirection:'column', justifyContent:'space-between'}}>
+                  <BuiltText id={`${project.id}-preview-label`} lines={['Live project']} className="mono-note" />
+                  <BuiltIcon id={`${project.id}-preview-icon`} className="cap-arrow"><ArrowUpRight size={64} strokeWidth={1} /></BuiltIcon>
+                  <a href={project.href} target="_blank" rel="noreferrer"><BuiltText id={`${project.id}-preview-link`} lines={['Open live demo ↗']} className="project-title" /></a>
+                </div>
               </div>
             </article>
           ))}
