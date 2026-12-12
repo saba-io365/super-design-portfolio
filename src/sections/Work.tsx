@@ -3,7 +3,7 @@ import type { AgentEngine } from '../agents/AgentEngine';
 import { ArchDiagram } from '../components/ArchDiagram';
 import { BuildAction, BuiltIcon, BuiltText, TypeWords } from '../components/Build';
 import { CProjectPreview, FlowstatePreview, ProjectLink, RepositoryFiles } from '../components/ProjectPreviews';
-import { projects } from '../config/site';
+import { github, projects } from '../config/site';
 import { sourceFiles } from '../config/sources';
 
 type Project = typeof projects[keyof typeof projects];
@@ -13,9 +13,9 @@ function Changes({ project, id }: { project: Project; id: string }) {
     <ul className="commit-list mono" data-build="graphic" data-id={`${id}-commits`} data-role="reviewer" data-label="Git history">
       {project.changes.map(([sha, description]) => (
         <li key={sha}>
-          <BuildAction href={`${project.repo}/commit/${sha}`} aria-label={`${sha}: ${description}`} leading={<GitCommitHorizontal size={15} />}>
+          {project.repo ? <BuildAction href={`${project.repo}/commit/${sha}`} aria-label={`${sha}: ${description}`} leading={<GitCommitHorizontal size={15} />}>
             <code><TypeWords>{sha}</TypeWords></code><TypeWords>{description}</TypeWords>
-          </BuildAction>
+          </BuildAction> : <span><code>{sha}</code> {description}</span>}
         </li>
       ))}
     </ul>
@@ -26,7 +26,7 @@ export function Work({ engine }: { engine: AgentEngine | null }) {
   return (
     <section id="work" data-section="work" className="work-section">
       <div className="shell">
-        <div className="section-index mono"><TypeWords>01 / PROJECT INDEX</TypeWords><TypeWords>PUBLIC REPOSITORIES + ONE PRIVATE PROJECT</TypeWords></div>
+        <div className="section-index mono"><TypeWords>01 / PROJECT INDEX</TypeWords><TypeWords>PROJECT NOTES AND DEMOS</TypeWords></div>
         <div className="section-heading work-heading">
           <BuiltText as="h2" id="work-heading" lines={['Selected work.']} priority={12} />
           <BuiltIcon className="work-arrow"><ArrowDownRight strokeWidth={1} /></BuiltIcon>
@@ -55,7 +55,7 @@ export function Work({ engine }: { engine: AgentEngine | null }) {
           <div className="project-notes">
             <BuiltText id="flow-implementation" lines={['The pressure solve and advection passes update the velocity and dye textures on the GPU. Manual hue, saturation and lightness controls change the injected color. An Electron entry point loads the same page in a desktop window.']} />
             <div>
-              <BuildAction className="inline-link mono" href={sourceFiles[1].href} label="Read the dye shader" trailing={<ArrowUpRight size={14} />} />
+              {sourceFiles[1].href && <BuildAction className="inline-link mono" href={sourceFiles[1].href} label="Read the dye shader" trailing={<ArrowUpRight size={14} />} />}
               <Changes project={projects.flowstate} id="flowstate" />
             </div>
           </div>
@@ -77,9 +77,9 @@ export function Work({ engine }: { engine: AgentEngine | null }) {
             </div>
           </div>
           <div className="project-notes">
-            <BuiltText id="agent-implementation" lines={['React owns the interface. The construction loop updates text, reveal progress and cursor physics outside React. GitHub Actions builds the Vite app and publishes it to Pages.']} />
+            <BuiltText id="agent-implementation" lines={['React owns the interface. The construction loop updates text, reveal progress and cursor physics outside React. The Vite app can be built locally and deployed to GitHub Pages.']} />
             <div>
-              <BuildAction className="inline-link mono" href={`${projects.portfolio.repo}/blob/main/src/agents/AgentEngine.ts`} label="Inspect the engine" trailing={<ArrowUpRight size={14} />} />
+              {projects.portfolio.repo && <BuildAction className="inline-link mono" href={`${projects.portfolio.repo}/blob/main/src/agents/AgentEngine.ts`} label="Inspect the engine" trailing={<ArrowUpRight size={14} />} />}
               <Changes project={projects.portfolio} id="portfolio" />
             </div>
           </div>
@@ -99,8 +99,8 @@ export function Work({ engine }: { engine: AgentEngine | null }) {
             <CProjectPreview />
           </div>
           <div className="project-notes">
-            <BuiltText id="c-implementation" lines={['The grade report reads five marks from argv. A mark below 35 fails the report. The calculator and feedback exercises use legacy conio.h.']} />
-            <div><BuildAction className="inline-link mono" href={sourceFiles[2].href} label="Read the report source" trailing={<ArrowUpRight size={14} />} /><Changes project={projects.c} id="c" /></div>
+            <BuiltText id="c-implementation" lines={['The grade report reads five marks from argv. A mark below 35 fails the report. All five exercises build with a C17 compiler.']} />
+            <div>{sourceFiles[2].href && <BuildAction className="inline-link mono" href={sourceFiles[2].href} label="Read the report source" trailing={<ArrowUpRight size={14} />} />}<Changes project={projects.c} id="c" /></div>
           </div>
         </article>
 
@@ -115,7 +115,7 @@ export function Work({ engine }: { engine: AgentEngine | null }) {
           </div>
         </article>
 
-        <BuildAction className="github-index mono" href="https://github.com/saba-io?tab=repositories" label="Browse public repositories" leading={<Github size={18} />} trailing={<ArrowUpRight size={16} />} />
+        {github && <BuildAction className="github-index mono" href={`${github}?tab=repositories`} label="Browse public repositories" leading={<Github size={18} />} trailing={<ArrowUpRight size={16} />} />}
       </div>
     </section>
   );

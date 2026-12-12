@@ -5,10 +5,11 @@ import { AgentName } from '../components/AgentName';
 import { BrandMark } from '../components/BrandMark';
 import { BuildAction, BuiltIcon, BuiltText, TypeWords } from '../components/Build';
 import { CodeEditor } from '../components/CodeEditor';
+import type { FightMenuProps } from '../components/FightMenu';
 import { Terminal } from '../components/Terminal';
 import { github } from '../config/site';
 
-export function Hero({ engine, animateName }: { engine: AgentEngine | null; animateName: boolean }) {
+export function Hero({ engine, animateName, fights }: { engine: AgentEngine | null; animateName: boolean; fights: FightMenuProps }) {
   return (
     <section id="top" data-section="hero" className="hero">
       <div className="shell">
@@ -36,7 +37,7 @@ export function Hero({ engine, animateName }: { engine: AgentEngine | null; anim
               lines={['I build interactive software and explore what browsers, GPUs and local models can do.']} priority={10} />
             <div className="hero-links mono">
               <BuildAction href="#work" className="button-accent" label="View projects" priority={15} trailing={<ArrowDown size={15} />} />
-              <BuildAction href={github} className="hero-github" aria-label="GitHub profile" leading={<Github size={17} />} trailing={<ArrowUpRight size={13} />} />
+              {github && <BuildAction href={github} className="hero-github" aria-label="GitHub profile" leading={<Github size={17} />} trailing={<ArrowUpRight size={13} />} />}
             </div>
           </div>
           <div className="desk">
@@ -44,7 +45,7 @@ export function Hero({ engine, animateName }: { engine: AgentEngine | null; anim
             <Terminal />
           </div>
           <div className="hero-bottom">
-            <AgentToolbar engine={engine} />
+            <AgentToolbar engine={engine} fights={fights} />
             <BuildAction href="#work" className="hero-scroll mono" label="Scroll to work" trailing={<ArrowDown size={14} />} />
           </div>
         </div>

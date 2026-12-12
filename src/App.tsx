@@ -74,13 +74,15 @@ export default function App() {
     setShowIntro(true);
   }
 
+  const portfolioFights = fightMenu('portfolio');
+
   return (
     <ConstructionContext.Provider value={engine}>
       <div className="app" ref={workspace}>
         <BuildAction className="skip-link" href="#main" label="Skip to content" />
-        <Nav engine={engine} fights={fightMenu('portfolio')} />
+        <Nav engine={engine} fights={portfolioFights} />
         <main id="main" ref={main} tabIndex={-1}>
-          <Hero engine={engine} animateName={!showIntro} />
+          <Hero engine={engine} animateName={!showIntro} fights={portfolioFights} />
           <Work engine={engine} />
           <Expertise />
           <About />

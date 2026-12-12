@@ -262,6 +262,8 @@ svg { flex: none; }
 .terminal-form button:hover { color: var(--ink); --action-fill: var(--volt); }
 .hero-bottom { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-inline: clamp(9px, 1.8vw, 26px); }
 .agent-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; color: var(--muted); }
+.agent-fight-toggle { color: var(--paper); }
+.agent-fight-toggle[aria-pressed="true"] { color: var(--volt); --action-fill: #20271a; }
 .agent-settings { display: flex; align-items: center; gap: 7px; margin-left: 8px; }
 .agent-speed { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: 8px; }
 .agent-speed output { min-width: 4ch; color: var(--paper); text-align: center; font-variant-numeric: tabular-nums; }

@@ -47,8 +47,8 @@ export function Nav({ engine, fights }: { engine: AgentEngine | null; fights: Fi
           </span>
         </a>
         <div className="nav-controls">
-          <BuildAction className="icon-button" href={github} aria-label="GitHub profile" title="GitHub profile"
-            priority={22} leading={<Github size={20} />} />
+          {github && <BuildAction className="icon-button" href={github} aria-label="GitHub profile" title="GitHub profile"
+            priority={22} leading={<Github size={20} />} />}
           <BuildAction className="icon-button" priority={22} aria-label="Replay construction from the top" title="Replay construction from the top"
             leading={<RotateCcw size={19} />} onClick={() => { setOpen(false); engine?.replay({ fromTop: true }); }} />
           <div ref={menuToggle}>

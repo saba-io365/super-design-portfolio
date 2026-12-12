@@ -11,7 +11,7 @@ export function Footer({ onReplayIntro }: { onReplayIntro: () => void }) {
           <BrandMark id="footer-logo" priority={13} />
           <TypeWords>Sabareesh M / Portfolio</TypeWords>
         </span>
-        <BuildAction href={github} className="footer-profile" leading={<Github size={15} />} label="saba-io" />
+        {github && <BuildAction href={github} className="footer-profile" leading={<Github size={15} />} label="GitHub profile" />}
         <BuildAction label="Replay intro" className="footer-replay" leading={<RotateCcw size={14} />} onClick={onReplayIntro} />
         <BuildAction href="#top" label="Back to top" trailing={<ArrowUp size={14} />} />
       </div>

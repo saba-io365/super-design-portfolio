@@ -49,7 +49,7 @@ export function FlowstatePreview() {
           <BuiltText as="span" id="flow-caption" lines={['Project screenshots']} priority={6} />
           <div className="flow-caption-actions">
             <BuildAction label="Gallery" onClick={() => open('gallery')} leading={<Expand size={15} />} />
-            <BuildAction className="flow-play" label="Run Flowstate" onClick={() => open('live')} leading={<Play size={17} fill="currentColor" />} />
+            {projects.flowstate.live && <BuildAction className="flow-play" label="Run Flowstate" onClick={() => open('live')} leading={<Play size={17} fill="currentColor" />} />}
           </div>
         </figcaption>
       </figure>
@@ -60,7 +60,7 @@ export function FlowstatePreview() {
             <strong>{mode && <TypeWords>{mode === 'live' ? 'Flowstate / live' : 'Flowstate / screenshots'}</TypeWords>}</strong>
             <BuildAction className="icon-button" onClick={() => gallery.current?.close()} aria-label="Close preview" priority={20} autoFocus leading={<X size={20} />} />
           </div>
-          {mode === 'live' ? (
+          {mode === 'live' && projects.flowstate.live ? (
             <>
               <iframe className="flow-iframe" title="Flowstate live fluid simulation" src={projects.flowstate.live}
                 sandbox="allow-scripts allow-downloads" referrerPolicy="no-referrer" allowFullScreen />
@@ -106,19 +106,20 @@ export function CProjectPreview() {
   );
 }
 
-export function RepositoryFiles({ files, repo, revision }: { files: readonly string[]; repo: string; revision: string }) {
+export function RepositoryFiles({ files, repo, revision }: { files: readonly string[]; repo?: string; revision: string }) {
   return (
     <ul className="repo-files mono" data-build="graphic" data-id="c-file-tree" data-role="debugger" data-label="C source tree">
       {files.map((file) => (
         <li key={file}>
-          <BuildAction href={`${repo}/blob/${revision}/${file}`} label={file}
-            leading={<span>├─</span>} trailing={<ArrowUpRight size={13} />} />
+          {repo ? <BuildAction href={`${repo}/blob/${revision}/${file}`} label={file}
+            leading={<span>├─</span>} trailing={<ArrowUpRight size={13} />} /> : <code>{file}</code>}
         </li>
       ))}
     </ul>
   );
 }
 
-export function ProjectLink({ href, children }: { href: string; children: string }) {
+export function ProjectLink({ href, children }: { href?: string; children: string }) {
+  if (!href) return null;
   return <BuildAction className="project-link mono" href={href} label={children} trailing={<ArrowUpRight size={15} />} />;
 }

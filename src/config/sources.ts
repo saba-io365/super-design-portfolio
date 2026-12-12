@@ -24,7 +24,7 @@ export const sourceFiles = [
     language: 'GLSL excerpt',
     marker: 'GL',
     firstLine: 974,
-    href: `${projects.flowstate.repo}/blob/${projects.flowstate.revision}/lively-fluid-touch.js#L974-L980`,
+    href: projects.flowstate.repo ? `${projects.flowstate.repo}/blob/${projects.flowstate.revision}/lively-fluid-touch.js#L974-L980` : null,
     lines: [
       '    void main () {',
       '        vec2 p = vUv - point.xy;',
@@ -41,7 +41,7 @@ export const sourceFiles = [
     language: 'C excerpt',
     marker: 'C',
     firstLine: 20,
-    href: `${projects.c.repo}/blob/${projects.c.revision}/STDGRADE.c#L20-L28`,
+    href: projects.c.repo ? `${projects.c.repo}/blob/${projects.c.revision}/STDGRADE.c#L20-L28` : null,
     lines: [
       'total=m1+m2+m3+m4+m5;',
       'average=total/5.0f;',
