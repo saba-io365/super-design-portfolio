@@ -4,7 +4,6 @@ const env = import.meta.env;
 export const github = httpsUrl(env.VITE_GITHUB_PROFILE);
 export const flowstateLive = httpsUrl(env.VITE_FLOWSTATE_LIVE);
 
-
 export const navItems = [
   { label: 'Works', href: '#work', id: 'nav-work' },
   { label: 'Stack', href: '#expertise', id: 'nav-stack' },
@@ -27,8 +26,8 @@ export const projects = {
     repo: httpsUrl(env.VITE_PORTFOLIO_REPO),
     live: '#agent-portfolio',
     changes: [
-      ['2ba5f99', 'Synchronize cursors with the typing caret'],
-      ['6f7a555', 'Personalize the original portfolio'],
+      ['55bf4a2', 'Synchronize cursors with the typing caret'],
+      ['94af207', 'Personalize the original portfolio'],
     ],
   },
   c: {
