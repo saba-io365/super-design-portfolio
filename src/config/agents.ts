@@ -20,7 +20,7 @@ const AGENT_ROLES = [
 
 export const MAX_AGENT_COUNT = AGENT_ROLES.length;
 export const MAX_FIGHTER_COUNT = 30;
-export const CURSOR_SPEED = { min: 50, default: 100, max: 200, step: 25 } as const;
+export const CURSOR_SPEED = { min: 50, default: 75, max: 200, step: 25 } as const;
 
 const CURSOR_COLORS = [
   '#dbff12', '#83a4ff', '#ff8050', '#22eaff', '#ffbb2e',

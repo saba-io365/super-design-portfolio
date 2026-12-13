@@ -83,6 +83,7 @@ export class AgentEngine {
     this.overlay = new SelectionOverlay();
 
     this.syncProfiles();
+    this.syncCursorSpeed();
 
     if (typeof IntersectionObserver !== 'undefined') {
       this.scroll = new ScrollObserver((el, visible) => this.onVisibility(el, visible));
@@ -141,7 +142,6 @@ export class AgentEngine {
   setOverlayHost(host: HTMLElement | null, preserveFrame = false): void {
     this.duel.stop(performance.now());
     this.introBearing = null;
-    this.syncCursorSpeed();
     this.overlayHost = host;
     this.renderer?.useIntroPointers(false);
     this.registry.setScope(host);
@@ -174,7 +174,6 @@ export class AgentEngine {
       this.scroll.observeAll();
     }
     this.introBearing = random(0, 2 * Math.PI);
-    this.syncCursorSpeed();
     this.renderer?.useIntroPointers(true);
     if (this.paused) this.resume();
     this.wake();
@@ -203,7 +202,6 @@ export class AgentEngine {
   carryOverlayAgents(destination: HTMLElement): void {
     this.duel.stop(performance.now());
     this.introBearing = null;
-    this.syncCursorSpeed();
     this.registry.setScope(destination);
     this.targetsDirty = true;
     this.overlay?.hideAll();
@@ -238,7 +236,7 @@ export class AgentEngine {
   }
 
   private syncCursorSpeed(): void {
-    const speed = this.introBearing === null ? this.cursorSpeed / 100 : 1;
+    const speed = this.cursorSpeed / 100;
     const now = this.paused ? this.pausedAt : performance.now();
     this.agents.setSpeed(speed, now);
     this.duel.setSpeed(speed, now);
